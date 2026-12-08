@@ -1,5 +1,7 @@
 ﻿# Krypton Splash Screen Manager
 
+**V120+:** The `KryptonSplashScreenManager` has moved to the `Krypton.Dialogs` binary. Please update all references in your project.
+
 ## Overview
 
 Issue [#4180](https://github.com/Krypton-Suite/Standard-Toolkit/issues/4180) asked for a splash that stays alive while the rest of the application starts: fade in/out, live status and progress, logging, background image, semi-transparency, theming, and exception handling — without blocking the owner thread, and without `Microsoft.VisualBasic` or WPF `System.Windows.SplashScreen`.

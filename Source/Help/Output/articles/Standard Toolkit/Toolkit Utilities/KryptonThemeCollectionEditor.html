@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<!--[if IE]><![endif]-->
+<html>
+
+  <head>
+    <meta charset="utf-8">
+      <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+      <title>Theme collection editor | Krypton Standard Toolkit Documentation </title>
+      <meta name="viewport" content="width=device-width">
+      <meta name="title" content="Theme collection editor | Krypton Standard Toolkit Documentation ">
+    
+    
+      <link rel="shortcut icon" href="../../../Krypton.ico">
+      <link rel="stylesheet" href="../../../styles/docfx.vendor.min.css">
+      <link rel="stylesheet" href="../../../styles/docfx.css">
+      <link rel="stylesheet" href="../../../styles/main.css">
+      <meta property="docfx:navrel" content="../../../toc.html">
+      <meta property="docfx:tocrel" content="../../toc.html">
+    
+    
+    
+  </head>
+  <body data-spy="scroll" data-target="#affix" data-offset="120">
+    <div id="wrapper">
+      <header>
+
+        <nav id="autocollapse" class="navbar navbar-inverse ng-scope" role="navigation">
+          <div class="container">
+            <div class="navbar-header">
+              <button type="button" class="navbar-toggle" data-toggle="collapse" data-target="#navbar">
+                <span class="sr-only">Toggle navigation</span>
+                <span class="icon-bar"></span>
+                <span class="icon-bar"></span>
+                <span class="icon-bar"></span>
+              </button>
+
+              <a class="navbar-brand" href="../../../index.html">
+                <img id="logo" class="svg" src="../../../Logo.png" alt="">
+              </a>
+            </div>
+            <div class="collapse navbar-collapse" id="navbar">
+              <form class="navbar-form navbar-right" role="search" id="search">
+                <div class="form-group">
+                  <input type="text" class="form-control" id="search-query" placeholder="Search" autocomplete="off">
+                </div>
+              </form>
+            </div>
+          </div>
+        </nav>
+
+        <div class="subnav navbar navbar-default">
+          <div class="container hide-when-search" id="breadcrumb">
+            <ul class="breadcrumb">
+              <li></li>
+            </ul>
+          </div>
+        </div>
+      </header>
+      <div role="main" class="container body-content hide-when-search">
+
+        <div class="sidenav hide-when-search">
+          <a class="btn toc-toggle collapse" data-toggle="collapse" href="#sidetoggle" aria-expanded="false" aria-controls="sidetoggle">Show / Hide Table of Contents</a>
+          <div class="sidetoggle collapse" id="sidetoggle">
+            <div id="sidetoc"></div>
+          </div>
+        </div>
+        <div class="article row grid-right">
+          <div class="col-md-10">
+            <article class="content wrap" id="_content" data-uid="">
+<h1 id="theme-collection-editor">Theme collection editor</h1>
+
+<h2 id="overview">Overview</h2>
+<p><code>KryptonThemeCollectionEditor</code> in <code>Krypton.Toolkit.Utilities</code> is the toolbox component. It owns one modeless window, or a separate modal dialog, and edits a <code>.ktheme</code> collection. A version 2 directory archive and a kind-2 collection share the same window. The component picks the file API from <code>IsDirectoryArchive</code>.</p>
+<p>The visual form, <code>VisualKryptonThemeCollectionEditorForm</code>, is <code>internal</code> and <code>[ToolboxItem(false)]</code>. Hosts construct the component. They do not construct the form.</p>
+<p><code>KryptonPaletteCollectionEditor</code> remains the older kind-2 add/remove dialog. Do not replace it with this window.</p>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Component and file operations</td>
+<td><code>Components/Krypton Theme Collection Editor/Controls Toolkit/KryptonThemeCollectionEditor.cs</code></td>
+</tr>
+<tr>
+<td>Window</td>
+<td><code>Controls Visuals/VisualKryptonThemeCollectionEditorForm.cs</code></td>
+</tr>
+<tr>
+<td>Localisable text</td>
+<td><code>Translations/KryptonThemeCollectionEditorStrings.cs</code></td>
+</tr>
+<tr>
+<td>Events</td>
+<td><code>EventArgs/KryptonThemeCollectionEditorEventArgs.cs</code></td>
+</tr>
+<tr>
+<td>Shared file API</td>
+<td><code>KryptonPaletteFile</code> in <code>Krypton.Toolkit</code></td>
+</tr>
+</tbody>
+</table>
+<p>The component is <code>[ToolboxItem(true)]</code>, <code>[DefaultProperty(nameof(CollectionPath))]</code>, and uses the <code>KryptonListBox</code> toolbox bitmap. A fresh drop has an empty <code>CollectionPath</code> and default <code>Strings</code>, so the property grid stays unmodified. <code>CollectionName</code>, <code>SelectedItem</code>, <code>Items</code>, and <code>IsDisposed</code> are <code>[Browsable(false)]</code> and hidden from designer serialization.</p>
+<h2 id="showing-the-window">Showing the window</h2>
+<p><code>Show()</code> and <code>Show(IWin32Window?)</code> are modeless. They reuse one window, call <code>ShowCollection</code> with the current path, and bring it forward. <code>ShowCollection</code> updates the path and an open window. It does not create the window.</p>
+<p><code>ShowDialog()</code> and <code>ShowDialog(IWin32Window?)</code> use a second form. That dialog is disposed when it closes. It does not replace the modeless window and it does not raise <code>Closed</code>. The path the user browsed to is copied back onto the component.</p>
+<p><code>Closed</code> fires when the modeless window closes. Disposing the component closes that window. <code>FormClosed</code> clears the component's form reference before <code>Closed</code> runs, so a <code>Closed</code> handler that disposes the component does not close the form a second time.</p>
+<p>The static helpers match the palette collection editor:</p>
+<ul>
+<li><code>Show(owner, path)</code> creates a component, hooks <code>Closed</code> to <code>Dispose</code>, and shows it modeless.</li>
+<li><code>ShowDialog(owner, path)</code> creates a component, shows it modally, and disposes it.</li>
+</ul>
+<p><code>IsDisposed</code> is a public flag the component sets itself. <code>Component</code> on <code>net472</code> does not expose <code>IsDisposed</code>, so hosts cannot use the base property.</p>
+<h2 id="properties">Properties</h2>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CollectionPath</code></td>
+<td>Path shown when the editor opens. May be empty so the user can browse or create a file. Setting it updates an open window</td>
+</tr>
+<tr>
+<td><code>CollectionName</code></td>
+<td>Display name. When the window is closed, the getter reads <code>GetCollectionName</code>, or the file name without an extension when that is empty. The setter writes <code>SetDirectoryArchiveName</code> or <code>SetCollectionName</code> and reloads an open window. A missing file, or a file that is neither an archive nor a kind-2 collection, only updates the open text and does not throw</td>
+</tr>
+<tr>
+<td><code>SelectedItem</code></td>
+<td>Selected theme name or stored relative path. Null when the window is closed or nothing is selected</td>
+</tr>
+<tr>
+<td><code>Items</code></td>
+<td>Theme names or stored paths in list order. Empty when the window is closed</td>
+</tr>
+<tr>
+<td><code>Strings</code></td>
+<td><code>KryptonThemeCollectionEditorStrings</code>. <code>ShouldSerializeStrings</code> is true when <code>IsDefault</code> is false. <code>ResetStrings</code> restores the English defaults</td>
+</tr>
+</tbody>
+</table>
+<h2 id="editing">Editing</h2>
+<p>These methods call the same <code>KryptonPaletteFile</code> operations as the buttons. An open window reloads afterwards. <code>AddFile</code>, <code>Remove</code>, <code>Extract</code>, and <code>Reorder</code> throw when <code>CollectionPath</code> is empty (<code>Strings.ChooseCollectionFirst</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Archive</th>
+<th>Kind-2 collection</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AddFile(sourcePath)</code></td>
+<td><code>AddToDirectoryArchive</code> with the source file name</td>
+<td><code>AddToCollection</code></td>
+</tr>
+<tr>
+<td><code>Remove(key)</code></td>
+<td><code>RemoveFromDirectoryArchive</code>. <code>key</code> is the stored path, including the extension</td>
+<td><code>RemoveFromCollection</code>. <code>key</code> is the theme name</td>
+</tr>
+<tr>
+<td><code>Extract(destinationDirectory)</code></td>
+<td><code>ExportCollectionToDirectory</code> (original files)</td>
+<td><code>ExportCollectionToDirectory</code> (each theme as <code>.kthemex</code>)</td>
+</tr>
+<tr>
+<td><code>Reorder(keys)</code></td>
+<td><code>ReorderDirectoryArchive</code>. Bytes stay</td>
+<td><code>ReorderCollection</code>. Themes are re-serialized</td>
+</tr>
+<tr>
+<td><code>Refresh()</code></td>
+<td>Reloads an open window. Does nothing when the window is closed</td>
+<td>Same</td>
+</tr>
+</tbody>
+</table>
+<p><code>AddFile</code> returns false when the user declines a duplicate. A duplicate archive path or palette name prompts with <code>KryptonMessageBox</code> Yes/No, using the open window as the owner when there is one. Accepting the prompt calls the same API with <code>replaceExisting: true</code>. Any other exception propagates. The window's Add button catches that exception and shows it. The component method does not.</p>
+<p><code>Remove</code> raises <code>ThemeRemoved</code> on the component after the file changes. The window's Remove button raises the form event instead, and the component forwards it. One gesture does not raise the component event twice. The last archive file and the last kind-2 theme still cannot be removed. The existing API message is shown. Delete the file to remove the last item.</p>
+<p><code>Extract</code> returns the destination directory. It does not change the collection.</p>
+<h2 id="events">Events</h2>
+<p><code>ThemeEditRequested</code> uses <code>KryptonThemeCollectionEditEventArgs</code>. <code>CollectionPath</code> is the file. <code>ThemeName</code> is the theme the host should open. For an archive that is the theme inside the stored file, not the stored path. The host sets <code>Cancel</code> when it does not open the theme. The collection is left unchanged.</p>
+<p>A stored archive file that contains several themes (<code>TryResolveDirectoryArchiveTheme</code> with <code>wholeFile</code> false) is chosen inside the editor before the event is raised. The host then opens that one theme. Nested pack themes are not saved back in place.</p>
+<p><code>ThemeRemoved</code> uses <code>KryptonThemeCollectionRemovedEventArgs</code>. <code>ThemeName</code> is the theme name, or the stored relative path for an archive.</p>
+<h2 id="drag-drop-and-view">Drag, drop, and view</h2>
+<p>The list accepts file drops anywhere on the window. A dropped palette file is added with <code>AddFile</code>.</p>
+<p>Dragging a row onto another row reorders. The internal format is <code>Krypton.ThemeCollectionReorder</code>. That format is checked before <code>FileDrop</code>, so an internal drop does not add the temporary export back into the collection.</p>
+<p>Dragging a row out copies the file. An archive uses <code>ExportDirectoryArchiveFile</code>, so the original bytes and relative folders are what Explorer receives. A kind-2 theme is exported as a single palette file. <code>DoDragDrop</code> offers Copy and Move. Explorer Copy leaves the collection unchanged. Shift+drag is the Windows Move convention: the copy lands, then the item is removed. A drop back on the list sets an internal flag so that Move reorders instead of removing.</p>
+<p>If the remove fails because it is the last item, Explorer already has the copy. The window shows the API message plus <code>Strings.DragCopiedButStayed</code>.</p>
+<p>The view combo is session-only: Details, Large icons, Small icons, List, Tiles. It is not written to the file.</p>
+<h2 id="strings">Strings</h2>
+<p><code>KryptonThemeCollectionEditorStrings</code> is a <code>GlobalId</code>. <code>Reset</code> restores every property from the constructor. <code>IsDefault</code> compares each property with that default. <code>ToString</code> is empty when <code>IsDefault</code> is true and <code>Modified</code> otherwise, which is what the property grid reads.</p>
+<p>The form reads these strings for the window title, labels, buttons, view names, column headers, status lines, and dialogs. <code>ThemeContainerDialogFilter</code> is <code>ThemeContainerFilter</code> plus <code>AllFilesFilter</code> and is not browsable. <code>CollectionFileStem</code> defaults to <code>Themes</code>. The window appends <code>.ktheme</code> when it creates a file.</p>
+<h2 id="hosts">Hosts</h2>
+<p>Palette Designer (<code>Theme-Palettes</code>, <code>MainForm</code>) keeps one <code>KryptonThemeCollectionEditor</code>. The manage command creates it when the field is null or <code>IsDisposed</code>, wires <code>ThemeEditRequested</code>, <code>ThemeRemoved</code>, and <code>Closed</code>, then calls <code>ShowCollection</code> and <code>Show(this)</code>. <code>Closed</code> copies <code>CollectionPath</code>, clears the field, and notes a missing theme. <code>ThemeEditRequested</code> confirms a discard or save and opens the theme. <code>ThemeRemoved</code> tells the designer whether an archive file or a kind-2 theme left the open document. Restart Palette Designer after a toolkit build. A running process keeps the previous binary.</p>
+<p>TestForm <code>ThemeCollectionEditorDemo</code> (<code>KryptonUtilities\Feature</code>, StartScreen &quot;Theme collection editor&quot;) builds a two-file version 2 archive under the temp directory (<code>Office\Lime.xml</code> and <code>Orange.xml</code>, collection name &quot;Sample archive&quot;) and opens it through the component. An existing sample file is deleted first.</p>
+<p>Standard-Toolkit-Demos was left unchanged for this feature. The clone was on another branch with unrelated edits.</p>
+<h2 id="edge-cases">Edge cases</h2>
+<ul>
+<li><code>ShowDialog</code> must not dispose the modeless window. It builds a form with <code>modeless: false</code> and does not store it.</li>
+<li>Setting <code>CollectionName</code> on a single-theme file does not call <code>SetCollectionName</code>. That API requires a kind-2 collection.</li>
+<li><code>Reorder</code> on an archive must list every stored path once, including extensions. <code>ReorderCollection</code> on an archive throws and tells the caller to use <code>ReorderDirectoryArchive</code>.</li>
+<li>Thumbnails from <code>GetThemeThumbnails</code> are caller-owned. Do not dispose both the returned image and <code>palette.Thumbnail</code>.</li>
+<li>The <code>.resx</code> for the visual form uses <code>ManifestResourceName</code> and <code>LogicalName</code> <code>Krypton.Toolkit.Utilities.%(Filename)</code> so the generated path stays under 260 characters.</li>
+</ul>
+
+</article>
+          </div>
+
+          <div class="hidden-sm col-md-2" role="complementary">
+            <div class="sideaffix">
+              <nav class="bs-docs-sidebar hidden-print hidden-xs hidden-sm affix" id="affix">
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer>
+        <div class="grad-bottom"></div>
+        <div class="footer">
+          <div class="container">
+            <span class="pull-right">
+              <a href="#top">Back to top</a>
+            </span>
+      <span>Krypton Component Suite
+BSD 3-Clause License
+© Component Factory Pty Ltd, 2006 - 2016, All rights reserved.</span> <span>Modifications by Peter Wagner (aka PWagner1), Simon Coghlan (aka Smurf-IV), Giduac, Ahmed Abdelhameed, tobitege,  KamaniAR, Lesandro Gotardo (aka lesandrog), Jorge A. Avilés (aka mcpbcs) et al. 2017 - 2026. All rights reserved. <a href="https://github.com/Krypton-Suite">https://github.com/Krypton-Suite</a></span>
+      
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <script type="text/javascript" src="../../../styles/docfx.vendor.min.js"></script>
+    <script type="text/javascript" src="../../../styles/docfx.js"></script>
+    <script type="text/javascript" src="../../../styles/main.js"></script>
+  </body>
+</html>

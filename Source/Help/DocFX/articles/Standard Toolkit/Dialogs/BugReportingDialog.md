@@ -1,5 +1,7 @@
 # Krypton Bug Reporting Dialog
 
+**V120+:** The `KryptonBugReportingDialog` has moved to the `Krypton.Dialogs` binary. Please update all references in your project.
+
 ## Overview
 
 The `KryptonBugReportingDialog` is a comprehensive bug reporting tool that extends the `KryptonExceptionDialog` functionality, allowing users to report bugs directly to developers via email. It provides a user-friendly interface for collecting bug information, including exception details, descriptions, reproduction steps, and attachments (screenshots and files).

@@ -1,5 +1,7 @@
 # GitHub Bug Reporting Feature (Public API)
 
+**V120+:** The `KryptonGitHubBugReporting` feature has moved to the `Krypton.Dialogs` binary. Please update all references in your project.
+
 ## Table of Contents
 
 1. [Overview](#overview)

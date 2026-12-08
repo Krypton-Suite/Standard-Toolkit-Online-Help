@@ -1,5 +1,7 @@
 # KryptonGitHubIssueReportDialog
 
+**V120+:** The `KryptonGitHubIssueReportDialog` has moved to the `Krypton.Dialogs` binary. Please update all references in your project.
+
 ## Overview
 
 `KryptonGitHubIssueReportDialog` displays a Krypton-themed dialog that creates GitHub issues via the REST API. End users enter only **title** and **description**; repository owner, name, and personal access token are loaded from encrypted configuration supplied by the developer.

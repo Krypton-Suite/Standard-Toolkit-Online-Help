@@ -1,5 +1,7 @@
 ﻿# Krypton System Information
 
+**V120+:** The `KryptonSystemInformation` feature has moved to the `Krypton.Dialogs` binary. Please update all references in your project.
+
 ## Overview
 
 Issue [#3176](https://github.com/Krypton-Suite/Standard-Toolkit/issues/3176) adds a Krypton-themed replacement for launching Windows System Information (`MSInfo32.exe`) from `KryptonAboutBox`. The feature lives in `Krypton.Toolkit.Utilities` and can also be shown standalone.

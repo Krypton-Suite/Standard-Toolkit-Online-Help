@@ -1,5 +1,7 @@
 ﻿# Krypton Screen Colour Picker
 
+**V120+** The `KryptonScreenColorPicker` has moved to `Krypton.Drawing`. Please update your references accordingly.
+
 ## Overview
 
 `KryptonScreenColorPicker` is a PowerToys-style eyedropper for WinForms. The consumer calls a static `TryPick` method; the toolkit freezes a screenshot of the virtual desktop, shows a full-screen overlay with a magnified pixel grid, and returns the colour under the cursor when the user clicks.

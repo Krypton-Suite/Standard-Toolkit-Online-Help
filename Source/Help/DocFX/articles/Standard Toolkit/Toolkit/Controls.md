@@ -2,8 +2,6 @@
 
 Topics under `Documents/Development/Controls/` describe Krypton WinForms controls and related value types.
 
-**Authoring standard:** [Controls/DOCUMENTATION_STANDARD.md](Controls/DOCUMENTATION_STANDARD.md)
-
 **V110+ assembly note:** Several controls ship in **`Krypton.Toolkit.Utilities`** (referenced by the `Krypton.Standard.Toolkit` NuGet package). Topics that apply call this out in the overview.
 
 ## Coverage tiers
@@ -30,6 +28,8 @@ Topics under `Documents/Development/Controls/` describe Krypton WinForms control
 | [KryptonComboBox](Controls/KryptonComboBox.md) | Standard | Krypton.Toolkit |
 | [KryptonNumericUpDown](Controls/KryptonNumericUpDown.md) | Standard | Krypton.Toolkit |
 | [KryptonDomainUpDown](Controls/KryptonDomainUpDown.md) | Standard | Krypton.Toolkit |
+| [KryptonDateRangePicker](Controls/KryptonDateRangePicker.md) | Standard | Krypton.Toolkit |
+| [KryptonDateTimePickerShowTime](Controls/KryptonDateTimePickerShowTime.md) | Standard | Krypton.Toolkit |
 | [KryptonDateTimePicker](Controls/KryptonDateTimePicker.md) | Standard | Krypton.Toolkit |
 | [KryptonMonthCalendar](Controls/KryptonMonthCalendar.md) | Standard | Krypton.Toolkit |
 | [KryptonColorButton](Controls/KryptonColorButton.md) | Standard | Krypton.Toolkit |

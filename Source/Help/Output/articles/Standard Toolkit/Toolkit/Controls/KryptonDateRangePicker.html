@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<!--[if IE]><![endif]-->
+<html>
+
+  <head>
+    <meta charset="utf-8">
+      <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+      <title>KryptonDateRangePicker | Krypton Standard Toolkit Documentation </title>
+      <meta name="viewport" content="width=device-width">
+      <meta name="title" content="KryptonDateRangePicker | Krypton Standard Toolkit Documentation ">
+    
+    
+      <link rel="shortcut icon" href="../../../../Krypton.ico">
+      <link rel="stylesheet" href="../../../../styles/docfx.vendor.min.css">
+      <link rel="stylesheet" href="../../../../styles/docfx.css">
+      <link rel="stylesheet" href="../../../../styles/main.css">
+      <meta property="docfx:navrel" content="../../../../toc.html">
+      <meta property="docfx:tocrel" content="../../../toc.html">
+    
+    
+    
+  </head>
+  <body data-spy="scroll" data-target="#affix" data-offset="120">
+    <div id="wrapper">
+      <header>
+
+        <nav id="autocollapse" class="navbar navbar-inverse ng-scope" role="navigation">
+          <div class="container">
+            <div class="navbar-header">
+              <button type="button" class="navbar-toggle" data-toggle="collapse" data-target="#navbar">
+                <span class="sr-only">Toggle navigation</span>
+                <span class="icon-bar"></span>
+                <span class="icon-bar"></span>
+                <span class="icon-bar"></span>
+              </button>
+
+              <a class="navbar-brand" href="../../../../index.html">
+                <img id="logo" class="svg" src="../../../../Logo.png" alt="">
+              </a>
+            </div>
+            <div class="collapse navbar-collapse" id="navbar">
+              <form class="navbar-form navbar-right" role="search" id="search">
+                <div class="form-group">
+                  <input type="text" class="form-control" id="search-query" placeholder="Search" autocomplete="off">
+                </div>
+              </form>
+            </div>
+          </div>
+        </nav>
+
+        <div class="subnav navbar navbar-default">
+          <div class="container hide-when-search" id="breadcrumb">
+            <ul class="breadcrumb">
+              <li></li>
+            </ul>
+          </div>
+        </div>
+      </header>
+      <div role="main" class="container body-content hide-when-search">
+
+        <div class="sidenav hide-when-search">
+          <a class="btn toc-toggle collapse" data-toggle="collapse" href="#sidetoggle" aria-expanded="false" aria-controls="sidetoggle">Show / Hide Table of Contents</a>
+          <div class="sidetoggle collapse" id="sidetoggle">
+            <div id="sidetoc"></div>
+          </div>
+        </div>
+        <div class="article row grid-right">
+          <div class="col-md-10">
+            <article class="content wrap" id="_content" data-uid="">
+<h1 id="kryptondaterangepicker">KryptonDateRangePicker</h1>
+
+<p><code>KryptonDateRangePicker</code> is an original Krypton editor in <code>Krypton.Toolkit</code>. It shows a committed inclusive range and edits a draft in a palette-drawn popup. This control was designed and implemented independently. DevExpress documentation was not used beyond the functional concepts already listed in issue <a href="https://github.com/Krypton-Suite/Standard-Toolkit/issues/4725">#4725</a>. No DevExpress source, binaries, assets, or implementation details were used. Rendering and assets come from Krypton Toolkit or are original to this control.</p>
+<h2 id="overview">Overview</h2>
+<p>Consumers need one control that stores a start and an end, offers presets, and can include a time of day. The closed editor shows the committed range and can parse a typed range. The popup edits a draft. Apply writes the draft back to <code>Value</code>. Cancel, Escape, and a click outside discard the draft.</p>
+<p>The range model does not reference <code>System.Windows.Forms</code>. The picker and the popup call it.</p>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>KryptonDateRange</code></td>
+<td>Immutable inclusive range. Public. Not a record.</td>
+</tr>
+<tr>
+<td><code>KryptonDateRangeEngine</code></td>
+<td>Validation, week and month bounds, clamping. Internal.</td>
+</tr>
+<tr>
+<td><code>KryptonDateRangePreset</code></td>
+<td>Preset base. Calculated when selected, not when constructed.</td>
+</tr>
+<tr>
+<td><code>KryptonDateRangePicker</code></td>
+<td>Closed editor. Committed value, events, binding.</td>
+</tr>
+<tr>
+<td><code>VisualDateRangePopup</code></td>
+<td>Internal draft popup. Presets, calendar, time, Apply / Cancel.</td>
+</tr>
+<tr>
+<td><code>KryptonMonthCalendar</code></td>
+<td>Reused calendar. Anchor clicks and endpoint bars are opt-in.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="committed-value-and-draft">Committed value and draft</h2>
+<p><code>Value</code> is the committed range. <code>null</code> is an empty selection and is the default.</p>
+<p>Opening the popup copies <code>Value</code> into a draft. Calendar clicks, presets, the Clear button, and the time editors change only the draft. Apply validates the draft, assigns <code>Value</code>, and raises the committed events. Cancel, Escape, and an outside click dispose the popup and do not raise <code>ValueChanged</code>.</p>
+<p>Reopening copies the latest <code>Value</code> again. If <code>Value</code>, <code>StartDate</code>, <code>EndDate</code>, <code>MinDate</code>, or <code>MaxDate</code> changes while the popup is open, the draft is replaced from the new committed value. Apply cannot write a stale draft over that change.</p>
+<p>Clear sets the draft to <code>null</code>. Apply is still required to commit the empty selection.</p>
+<h2 id="inclusive-range">Inclusive range</h2>
+<p><code>KryptonDateRange</code> stores <code>Start</code>, <code>End</code>, and <code>IncludesTime</code>. <code>DateTime.Kind</code> on each endpoint is preserved. The type does not convert between local, UTC, and unspecified.</p>
+<p><code>TryCreate</code> returns false when the start is after the end. <code>Create</code> throws <code>ArgumentOutOfRangeException</code> through <code>ThrowHelper</code> in that case. Public setters on the picker also throw. They do not swap the two ends. The popup orders the two clicked dates so the stored start is not after the stored end. Each date keeps the time that belongs to that end of the range.</p>
+<p><code>InclusiveDayCount</code> is <code>(End.Date - Start.Date).Days + 1</code>. A date-only range from 1 November through 7 November is 7 days.</p>
+<h3 id="exclusive-upper-bound">Exclusive upper bound</h3>
+<p>Date-only filters treat the end date as a whole calendar day:</p>
+<pre><code class="lang-csharp">KryptonDateRange range = KryptonDateRange.Create(start, end, false);
+bool included = instant &gt;= range.Start.Date &amp;&amp; instant &lt; range.ExclusiveUpperBound;
+</code></pre>
+<p><code>ExclusiveUpperBound</code> is midnight on the day after <code>End</code>, with <code>DateTimeKind.Unspecified</code>. When <code>End</code> is <code>DateTime.MaxValue.Date</code>, the bound is <code>DateTime.MaxValue</code> because the next day does not exist.</p>
+<p>When <code>IncludesTime</code> is true, <code>End</code> is an exact instant. Filter with <code>instant &gt;= range.Start &amp;&amp; instant &lt;= range.End</code>. <code>ExclusiveUpperBound</code> is <code>End</code> itself in that case. Do not add a day.</p>
+<h3 id="date-only-and-date-time">Date-only and date-time</h3>
+<p><code>ShowTime</code> false stores each endpoint as unspecified midnight and the editor shows dates only. Turning time off replaces the committed range with <code>ToDateOnly()</code> and raises <code>ValueChanged</code> when the stored value changes.</p>
+<p>Turning time on replaces the committed range with <code>ToDateTime()</code>. The start becomes 00:00:00.000 on its date. The end becomes the last tick of its date. Each endpoint keeps its <code>DateTime.Kind</code>. <code>ValueChanged</code> is raised when the stored value changes.</p>
+<p>A same-day range whose start time is after its end time is invalid. The popup leaves the times as entered and keeps Apply disabled. It does not rewrite them.</p>
+<h2 id="limits">Limits</h2>
+<p><code>MinDate</code> and <code>MaxDate</code> default to <code>DateTimePicker.MinimumDateTime</code> and <code>DateTimePicker.MaximumDateTime</code>.</p>
+<p>Assigning <code>Value</code> outside that window throws. A new limit that still overlaps the committed range clamps the range into the window. Date-only compares calendar dates. Date-time clamps the exact instants. If clamping would make the start after the end, <code>Value</code> becomes <code>null</code>. One <code>ValueChanged</code> is raised. The control does not keep an invalid range.</p>
+<p>Presets are calculated unclipped. A preset that lies completely outside the window is omitted from the list. A preset that only partly overlaps is shown as calculated, and Apply stays disabled until the draft is inside the window. Nothing is clipped silently.</p>
+<p>For a Gregorian culture the popup calendar uses the absolute <code>DateTimePicker</code> limits, so a partial preset can still be highlighted. For any other culture calendar the popup clamps that control to the calendar's supported range. The picker limits decide whether Apply is enabled.</p>
+<h2 id="presets">Presets</h2>
+<p>Built-in kinds are <code>KryptonDateRangePresetKind</code>. The clock date is <code>DateTime.Today</code>. Calendar presets use the week, month, or year that contains that date. Rolling presets include that date.</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Range</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Today, Yesterday</td>
+<td>That single day.</td>
+</tr>
+<tr>
+<td>This Week</td>
+<td>Seven days from the resolved first day of the week through the day before the next one.</td>
+</tr>
+<tr>
+<td>Last Week</td>
+<td>The seven days before This Week.</td>
+</tr>
+<tr>
+<td>This Month, Last Month</td>
+<td>Calendar month boundaries. January wraps to December of the previous year.</td>
+</tr>
+<tr>
+<td>This Year, Last Year</td>
+<td>First day through last day of the culture calendar year, including a leap day when that calendar has one.</td>
+</tr>
+<tr>
+<td>Last 7 / 30 / 90 Days</td>
+<td>Today plus the preceding 6 / 29 / 89 days.</td>
+</tr>
+<tr>
+<td>Custom</td>
+<td>No calculation. The draft is left for a manual selection.</td>
+</tr>
+</tbody>
+</table>
+<p><code>FirstDayOfWeek</code> is a <code>System.Windows.Forms.Day</code>. <code>Day.Default</code> uses the current culture's first day of week. <code>Day.Sunday</code> maps to <code>DayOfWeek.Sunday</code>. The other members map by adding one, because <code>Day.Monday</code> is 0 and <code>DayOfWeek.Monday</code> is 1.</p>
+<p>With <code>ShowTime</code>, a calculated preset runs from 00:00:00.000 on the start date through the last tick of the end date. The kind is taken from the clock date.</p>
+<p><code>KryptonStandardDateRangePreset</code> is designer-serializable. <code>KryptonOffsetDateRangePreset</code> is the designer-serialized custom range: <code>StartOffsetDays</code> and <code>EndOffsetDays</code> are whole days added to today, so <code>-13</code> through <code>0</code> is the fourteen days ending today. <code>KryptonDelegateDateRangePreset</code> takes a <code>Func&lt;KryptonDateRangePresetContext, KryptonDateRange?&gt;</code> for a calculation the designer cannot store. Return <code>null</code> to leave the draft unchanged. The collection editor offers the standard and offset presets.</p>
+<p><code>KryptonDateRangePresetCollection.ResetToDefaults</code> installs the built-in set. A fresh control leaves the collection empty so the designer does not serialize it. The first handle creation fills the factory set when the collection is still empty and <code>PresetsModified</code> is false. After that, a changed collection is serialized. <code>ResetPresets</code> restores the factory set and clears <code>PresetsModified</code>.</p>
+<p>The list shows <code>KryptonManager.Strings.DateRangePickerStrings</code> for a standard preset whose name has not been replaced. A customized name, an offset preset, or a delegate preset shows <code>Preset.Name</code>.</p>
+<h2 id="editor">Editor</h2>
+<p>The closed text is the culture-formatted <code>start - end</code>. Times appear only when <code>ShowTime</code> is true. An empty <code>DateFormat</code> uses the culture short date (<code>d</code>). An empty <code>TimeFormat</code> uses the culture short time (<code>t</code>). <code>NullText</code> is shown when <code>Value</code> is null. Long text gets a tooltip.</p>
+<p>Click the text, or type while the editor is focused, to replace the display. Enter commits a parsed range. Escape restores the previous text. Leaving the control commits a valid range and restores the previous value when the text does not parse. An empty string, or text equal to <code>NullText</code>, commits an empty selection. A single date commits that day. Two dates use the same <code>start - end</code> text the editor displays. The end must not be earlier than the start. Alt+Down, F4, or the drop-down button opens the popup, committing a valid edit first. The same keys close it without applying. <code>ReadOnly</code> keeps the text and does not open the popup. <code>Enabled == false</code> uses the disabled palette and closes an open popup without applying.</p>
+<p><code>DropDownAlign</code> follows <code>LeftRightAlignment</code>. Right-to-left layout flips the placement the same way a context menu does. The popup flips above or below the editor and stays inside the monitor working area.</p>
+<p><code>TimeIncrement</code> defaults to 30 minutes and must be greater than zero. It steps the up/down buttons on the time editors. A typed time that parses is kept even when it is not on the increment.</p>
+<h2 id="popup">Popup</h2>
+<p>The popup is an internal <code>VisualPopup</code>. The leading side is a <code>KryptonListBox</code> of presets, hidden when <code>ShowPresets</code> is false. Beside it is one <code>KryptonMonthCalendar</code>. Two months (<code>CalendarDimensions</code> 2×1) are used when the working width can hold the measured preferred width. Otherwise one month is used.</p>
+<p>The grid uses <code>CultureInfo.CurrentCulture.Calendar</code>. A Gregorian culture keeps the existing <code>DateTime</code> month layout. Hijri, Um Al Qura, Hebrew, Thai Buddhist, and the other calendars supply the month boundaries, day numbers, and header. The stored range is still a <code>DateTime</code>. The popup clamps the calendar control to that calendar's supported range so a narrow calendar such as Um Al Qura is not asked for a year it cannot represent. <code>KryptonDateRangePresetContext.Calendar</code> is the same culture calendar, so This Month, Last Month, This Year, and Last Year follow it. Week presets stay seven days from the configured first day of the week.</p>
+<p>The time row is two <code>KryptonDateTimePicker</code> controls with <code>Format = Custom</code> and <code>ShowUpDown = true</code>. Their drop-down calendars are not used. The row is hidden when <code>ShowTime</code> is false.</p>
+<p>Buttons are Clear, Apply, and Cancel. Apply uses the command string. Cancel uses the general Cancel string. Apply stays disabled while the draft is missing the window or the same-day times are inverted. Ctrl+Enter applies. Escape cancels.</p>
+<p>DPI changes while the popup is open relayout it. If the handle has already gone, the popup cancels and does not apply. Disposing the picker while the popup is open also cancels.</p>
+<h3 id="calendar-interaction">Calendar interaction</h3>
+<p><code>AnchorClickSelection</code> is set only by this popup. A normal <code>KryptonMonthCalendar</code> still uses its existing drag selection.</p>
+<p>The first click sets a one-day anchor and keeps that day's time when <code>ShowTime</code> is on. Moving the mouse previews through the hovered day. The second click fixes the draft. A later click starts again. Arrow keys move focus. While an anchor is pending and Shift is not held, arrows preview from the anchor. Shift+arrows extend using the existing calendar behaviour. Page Up and Page Down change month. Home and End, without Control, move within the display week only while anchor mode is on. Enter and Space act as a click.</p>
+<h3 id="painting">Painting</h3>
+<p><code>EmphasiseSelectionEnds</code> and <code>EmphasiseWeekends</code> are also opt-in. When the range covers more than one day, interior days use the checked state and the two ends use the checked-pressed border. A leading bar is drawn on the start cell and a trailing bar on the end cell. Right-to-left swaps those edges. Focus keeps the existing focus ring. Hover uses the tracking state. Bold days come from <code>KryptonDateRangePicker.WeekendDays</code>. Null uses <code>WeekendDaysFor</code>: Friday and Saturday for cultures whose region observes that weekend (including <code>ar-SA</code> and <code>fa-IR</code>), and Saturday and Sunday otherwise. Today keeps the existing today circle.</p>
+<h2 id="events-and-binding">Events and binding</h2>
+<p>Committed changes raise, in order:</p>
+<ol>
+<li><code>StartDateChanged</code> when the start instant or its <code>DateTime.Kind</code> changed.</li>
+<li><code>EndDateChanged</code> when the end instant or its kind changed.</li>
+<li><code>ValueChanged</code> once.</li>
+</ol>
+<p><code>PresetSelected</code> fires for a draft preset and does not change <code>Value</code>. <code>DropDown</code> is cancellable (<code>KryptonDateRangeDropArgs</code>). <code>CloseUp</code> carries <code>Applied</code> and the value at close (<code>KryptonDateRangeCloseArgs</code>). There is no separate range-selected event.</p>
+<p><code>Value</code> is the default binding property. Binding notifications follow <code>ValueChanged</code>, so they run on Apply and on a programmatic change, not while the draft is being edited.</p>
+<p>Leave formatting enabled. WinForms turns a null source into <code>DBNull</code>, and <code>KryptonDateRangeConverter</code> turns that back into a null range. Set <code>Binding.DataSourceNullValue</code> to null so Apply of an empty selection writes null rather than <code>DBNull</code>.</p>
+<h2 id="accessibility-and-design-time">Accessibility and design time</h2>
+<p>The picker accessible object reports the name, drop-list role, value text, and the read-only, disabled, and expanded states. The drop-down button is a button child. While the popup is open the calendar is the second child, and each visible day is a cell under that calendar (name, selected, focused, unavailable). The day name uses the display calendar. Other <code>KryptonMonthCalendar</code> consumers are unchanged.</p>
+<p>The designer provides an action list and a collection editor for <code>KryptonStandardDateRangePreset</code> and <code>KryptonOffsetDateRangePreset</code>. A fresh drop must not show Modified storage. The toolbox bitmap is original.</p>
+<p>Strings live on <code>KryptonManager.Strings.DateRangePickerStrings</code> (<code>KryptonDateRangePickerStrings</code>), including preset captions, Clear, the time labels, the empty value, and the outside-limits message.</p>
+<h2 id="keyboard">Keyboard</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Where</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Typing</td>
+<td>Closed editor</td>
+<td>Replaces the display. The first character starts a new entry.</td>
+</tr>
+<tr>
+<td>Enter</td>
+<td>Closed editor</td>
+<td>Commit the typed range. A range the text cannot parse stays in edit.</td>
+</tr>
+<tr>
+<td>Escape</td>
+<td>Closed editor</td>
+<td>Restore the previous text.</td>
+</tr>
+<tr>
+<td>Alt+Down, F4</td>
+<td>Editor</td>
+<td>Open the popup, committing a valid edit first, or close it without applying.</td>
+</tr>
+<tr>
+<td>Drop-down button</td>
+<td>Editor</td>
+<td>Same toggle.</td>
+</tr>
+<tr>
+<td>Arrows</td>
+<td>Calendar</td>
+<td>Move focus. Preview from the anchor while a first click is pending.</td>
+</tr>
+<tr>
+<td>Shift+arrows</td>
+<td>Calendar</td>
+<td>Extend the selection.</td>
+</tr>
+<tr>
+<td>Home, End</td>
+<td>Calendar, anchor mode</td>
+<td>Start or end of the display week.</td>
+</tr>
+<tr>
+<td>Page Up, Page Down</td>
+<td>Calendar</td>
+<td>Previous or next month.</td>
+</tr>
+<tr>
+<td>Enter, Space</td>
+<td>Calendar</td>
+<td>Same as a click.</td>
+</tr>
+<tr>
+<td>Escape</td>
+<td>Popup</td>
+<td>Cancel.</td>
+</tr>
+<tr>
+<td>Ctrl+Enter</td>
+<td>Popup</td>
+<td>Apply when the draft is valid.</td>
+</tr>
+</tbody>
+</table>
+
+</article>
+          </div>
+
+          <div class="hidden-sm col-md-2" role="complementary">
+            <div class="sideaffix">
+              <nav class="bs-docs-sidebar hidden-print hidden-xs hidden-sm affix" id="affix">
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer>
+        <div class="grad-bottom"></div>
+        <div class="footer">
+          <div class="container">
+            <span class="pull-right">
+              <a href="#top">Back to top</a>
+            </span>
+      <span>Krypton Component Suite
+BSD 3-Clause License
+© Component Factory Pty Ltd, 2006 - 2016, All rights reserved.</span> <span>Modifications by Peter Wagner (aka PWagner1), Simon Coghlan (aka Smurf-IV), Giduac, Ahmed Abdelhameed, tobitege,  KamaniAR, Lesandro Gotardo (aka lesandrog), Jorge A. Avilés (aka mcpbcs) et al. 2017 - 2026. All rights reserved. <a href="https://github.com/Krypton-Suite">https://github.com/Krypton-Suite</a></span>
+      
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <script type="text/javascript" src="../../../../styles/docfx.vendor.min.js"></script>
+    <script type="text/javascript" src="../../../../styles/docfx.js"></script>
+    <script type="text/javascript" src="../../../../styles/main.js"></script>
+  </body>
+</html>
