@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<!--[if IE]><![endif]-->
+<html>
+
+  <head>
+    <meta charset="utf-8">
+      <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+      <title>Krypton Country Chooser | Krypton Standard Toolkit Documentation </title>
+      <meta name="viewport" content="width=device-width">
+      <meta name="title" content="Krypton Country Chooser | Krypton Standard Toolkit Documentation ">
+    
+    
+      <link rel="shortcut icon" href="../../../Krypton.ico">
+      <link rel="stylesheet" href="../../../styles/docfx.vendor.min.css">
+      <link rel="stylesheet" href="../../../styles/docfx.css">
+      <link rel="stylesheet" href="../../../styles/main.css">
+      <meta property="docfx:navrel" content="../../../toc.html">
+      <meta property="docfx:tocrel" content="../../toc.html">
+    
+    
+    
+  </head>
+  <body data-spy="scroll" data-target="#affix" data-offset="120">
+    <div id="wrapper">
+      <header>
+
+        <nav id="autocollapse" class="navbar navbar-inverse ng-scope" role="navigation">
+          <div class="container">
+            <div class="navbar-header">
+              <button type="button" class="navbar-toggle" data-toggle="collapse" data-target="#navbar">
+                <span class="sr-only">Toggle navigation</span>
+                <span class="icon-bar"></span>
+                <span class="icon-bar"></span>
+                <span class="icon-bar"></span>
+              </button>
+
+              <a class="navbar-brand" href="../../../index.html">
+                <img id="logo" class="svg" src="../../../Logo.png" alt="">
+              </a>
+            </div>
+            <div class="collapse navbar-collapse" id="navbar">
+              <form class="navbar-form navbar-right" role="search" id="search">
+                <div class="form-group">
+                  <input type="text" class="form-control" id="search-query" placeholder="Search" autocomplete="off">
+                </div>
+              </form>
+            </div>
+          </div>
+        </nav>
+
+        <div class="subnav navbar navbar-default">
+          <div class="container hide-when-search" id="breadcrumb">
+            <ul class="breadcrumb">
+              <li></li>
+            </ul>
+          </div>
+        </div>
+      </header>
+      <div role="main" class="container body-content hide-when-search">
+
+        <div class="sidenav hide-when-search">
+          <a class="btn toc-toggle collapse" data-toggle="collapse" href="#sidetoggle" aria-expanded="false" aria-controls="sidetoggle">Show / Hide Table of Contents</a>
+          <div class="sidetoggle collapse" id="sidetoggle">
+            <div id="sidetoc"></div>
+          </div>
+        </div>
+        <div class="article row grid-right">
+          <div class="col-md-10">
+            <article class="content wrap" id="_content" data-uid="">
+<h1 id="krypton-country-chooser">Krypton Country Chooser</h1>
+
+<p>Issue <a href="https://github.com/Krypton-Suite/Standard-Toolkit/issues/4726">#4726</a>. The controls live in <code>Krypton.Toolkit.Utilities</code> and ship in the <code>Krypton.Standard.Toolkit</code> package. Country data does not depend on a control.</p>
+<h2 id="architecture">Architecture</h2>
+<p><code>CountryInfo</code> and <code>CountryRepository</code> are the catalog. <code>KryptonCountryChooser</code> is a <code>KryptonComboBoxUserControl</code>: the closed editor is read-only, and search runs inside the drop-down. <code>KryptonWorldMap</code> is a separate control. The two stay in sync through the ISO alpha-2 code. A reentrancy flag stops the map and the chooser from echoing the same change.</p>
+<p>The chooser does not require the map. The map does not keep a second country database. It asks <code>CountryRepository</code> for the display name.</p>
+<h2 id="catalog">Catalog</h2>
+<p>The built-in rows are generated from Unicode CLDR 49 (Unicode License v3) plus libphonenumber calling codes (Apache 2.0). Regeneration is <code>Scripts/Data/Build-CountryCatalog.ps1</code> and <code>Scripts/Data/GenerateCountryData</code>. It is not part of the product build. <code>CountryData.g.cs</code> is the committed result. Notices sit beside the data.</p>
+<p>Each <code>CountryInfo</code> stores the English name, official name (the CLDR name when no separate form exists), alternative names, alpha-2, alpha-3, a three-digit numeric code, region, subregion, currency code and English currency name, calling code digits, largest city, population, and <code>CountryKind</code>.</p>
+<p>Alpha-2 is the key. Names are not keys. Numeric codes stay three characters (<code>&quot;036&quot;</code>). <code>CountryKind.DependentTerritory</code> is used when CLDR containment parents the code under another alpha-2 territory. CLDR 49 does not do that for this extract, so the built-in rows are <code>Assigned</code>. User-assigned codes (<code>AA</code>, <code>ZZ</code>, <code>QO</code>, <code>QU</code>, <code>QM</code>–<code>QZ</code>, <code>XA</code>–<code>XZ</code>, including <code>XK</code>) are omitted.</p>
+<p>There is no capital field. <code>LargestCity</code> is the Natural Earth 10m place with the highest <code>POP_MAX</code>, and <code>Population</code> is that extract's 2017 <code>POP_EST</code>. Both are empty or null when the place is missing from Natural Earth.</p>
+<pre><code class="lang-csharp">CountryInfo? unitedKingdom = CountryRepository.GetByAlpha2Code(&quot;GB&quot;);
+CountryInfo? australia = CountryRepository.GetByNumericCode(&quot;36&quot;);
+IReadOnlyList&lt;CountryInfo&gt; matches = CountryRepository.SearchCountries(&quot;cote&quot;);
+</code></pre>
+<p><code>GetByAlpha2</code>, <code>GetByAlpha3</code>, and <code>GetByNumeric</code> throw when the text is null, blank, or the wrong shape, and return null when the code is well formed but absent. <code>&quot;36&quot;</code> and <code>&quot;036&quot;</code> find the same row.</p>
+<p><code>CountryRepository.Create</code> checks a custom list: null entries, blank required codes, bad shapes, and duplicate alpha-2, alpha-3, or numeric values throw through <code>ThrowHelper</code>. Assign that instance to <code>KryptonCountryChooser.Values.Repository</code>. There is no second <code>Countries</code> or <code>DataSource</code> property.</p>
+<h2 id="search">Search</h2>
+<p>Search is case-insensitive and diacritic-insensitive for the English catalog culture. Punctuation is stripped, so <code>cote</code> matches <code>Côte d’Ivoire</code>. The haystack also includes the official name, alternative names, alpha-2, alpha-3, numeric code (with and without leading zeroes), calling code, region, subregion, and currency. Null or whitespace returns the full list, sorted by display name. The haystack is built once per repository.</p>
+<h2 id="chooser">Chooser</h2>
+<p>Chooser settings live on <code>Values</code> (<code>KryptonCountryChooserValues</code>), an expandable object in the property grid. <code>Values.SelectedCountry</code> is the source of truth. <code>Values.SelectedCountryCode</code> gets and sets alpha-2. Empty clears the selection when <code>Values.AllowNullSelection</code> is true (the default). <code>SelectedCountryChanged</code> fires once per real change, including clear. Setting the same country again does not fire.</p>
+<p><code>Values.IncludedCountryCodes</code> limits the list when it is not empty. <code>Values.ExcludedCountryCodes</code> always wins. A filter change that drops the current country clears it and raises <code>SelectedCountryChanged</code>, even when null selection is otherwise off, because that country is no longer available.</p>
+<p>Closed text is the name, the code, or both, from <code>Values.ShowCountryNames</code> and <code>Values.ShowCountryCodes</code>. At least the name is shown when both are off. <code>Values.PlaceholderText</code> defaults to <code>Select a country</code> and is recorded as the designer cue, so a fresh drop is not Modified. Strings live on <code>Values.Strings</code>. Country names stay in the catalog.</p>
+<p><code>Values.ShowFlags</code> draws a flag from the shared sprite. <code>Values.ShowToolTips</code> shows a details line in the drop-down (region, currency, calling code, alpha-3, numeric) and the same text as a tooltip. Empty fields are omitted. The details line is visible without hovering.</p>
+<p><code>Values.ShowSearchBox</code>, <code>Values.ShowClearButton</code>, <code>Values.MaxVisibleItems</code>, <code>Values.AutoCloseOnSelection</code>, and the inherited <code>DropDownWidth</code>, <code>DropDownHeight</code>, and <code>DropDownResizable</code> control the popup. <code>AutoOpenOnType</code> stays false so a query with no matches does not close the popup.</p>
+<p>Keyboard when closed: Enter or Down opens. F4 and Alt+Down are the base combo keys. When open: Up, Down, Home, End, Page Up, and Page Down move the list; Enter commits; Escape closes without changing the committed country; Ctrl+Backspace clears the search; Ctrl+Delete clears the selection when null is allowed. Focus returns to the editor on close.</p>
+<p>The accessible role is combo box. The name is “Country”. The value is the selected display name, never the flag alone. List rows expose the country name.</p>
+<p>The designer smart tag edits the placeholder, flags, ISO codes, map visibility, political colours, and zoom. The constructor does not download anything and does not parse the map while the control is in design mode.</p>
+<h2 id="flags">Flags</h2>
+<p>Flags are not part of <code>CountryInfo</code>. They come from lipis/flag-icons 7.5.0 (MIT), rasterized ahead of time into <code>CountryFlags.png</code> plus an index. Runtime code does not reference <code>Krypton.Drawing</code>, does not ship SVGs, and does not download. A missing frame leaves an empty slot. Callers must not dispose the shared images. The MIT notice is <code>Resources/NOTICE.txt</code> and <code>Resources/FlagIcons-LICENSE.txt</code>. National-flag use laws are outside that licence.</p>
+<p><code>Scripts/Data/GenerateCountryAssets</code> rebuilds the sprite with the toolkit’s Direct2D SVG rasterizer. It is not part of the build.</p>
+<h2 id="world-map">World map</h2>
+<p><code>KryptonWorldMap</code> draws Natural Earth 110m Admin-0 countries (public domain). The committed file is <code>WorldMap.bin</code> (<code>KWM1</code>): quantized int16 longitude and latitude, then one <code>MAPCOLOR7</code> byte per feature (<code>0</code> when the source has none). <code>ISO_A2</code> is used when it is a real alpha-2. This extract has no <code>ISO_A2_EH</code>; France is recovered from <code>WB_A2</code>, and Norway from <code>ADM0_A3</code> via the CLDR alpha-3 map. Features that still have no ISO code (Northern Cyprus, Somaliland) are drawn and cannot be selected. The citation is <code>Mapping/NOTICE.txt</code>.</p>
+<p>The projection is equirectangular. A longitude jump of more than 180° splits a ring, except the Antarctic seam from <code>(180, -90)</code> to <code>(-180, -90)</code>, which stays in the ring so the fill runs along the bottom of the map instead of a chord across the ocean. Hit testing rejects by bounding box, then uses an even-odd test. One bitmap is cached for the current size, palette, colour mode, zoom window, and selection. Hover and the zoom buttons are painted on top of that bitmap. The hover tip is a <code>KryptonToolTip</code> placed at the pointer: the flag is the image, the country name is the heading, and the body is <code>CountryInfo.FormatTooltipContent</code> (largest city, Natural Earth 2017 population, and currency). Missing facts are omitted. <code>KryptonWorldMap.Values.ShowTooltip</code> hides it. The chooser's flag and clear buttons keep their button-spec tooltips. The first load can parse off the UI thread. Paint before that shows an empty palette panel. The control does not geolocate the user. Outlines are de facto Natural Earth boundaries, not a sovereignty statement.</p>
+<p><code>KryptonCountryChooser.Values.ShowWorldMap</code> defaults to false. <code>MapPlacement</code> is <code>Left</code>, <code>Right</code>, <code>Above</code>, or <code>Below</code> the list (default <code>Right</code>). <code>MapWidth</code> and <code>MapHeight</code> size that pane. The map’s own highlight, colours, and zoom live on <code>KryptonWorldMap.Values</code>, not on the control. <code>KryptonWorldMap.Values.ColorCountries</code>, and <code>KryptonCountryChooser.Values.MapColorCountries</code>, fill each country from Natural Earth <code>MAPCOLOR7</code> so neighbours differ. Both default to false, which keeps the single palette fill. The selected country still uses the palette highlight. <code>KryptonWorldMap.Values.ShowSatellite</code>, and <code>MapShowSatellite</code> on the chooser, default to false. Turn either on to draw the embedded NASA Blue Marble image (public domain, 2048 by 1024, equirectangular). It replaces the flat fills. Borders stay on top, and hover and selection are translucent so the image remains visible. Zoom uses the same window, so the image pans with the outlines. <code>KryptonWorldMap.Values.AllowZoom</code>, and <code>MapAllowZoom</code> on the chooser, default to false. Turn either on for + / − / 1 buttons, wheel zoom toward the pointer, and drag to pan. The <code>+</code> and <code>−</code> keys zoom while the pointer is over the map, or while the map has focus. Arrow keys pan once the view is zoomed in, and a double-click frames the country under the pointer (nearby land when the country spans distant territories). <code>0</code> returns to the whole world when the map has focus. <code>ZoomIn</code>, <code>ZoomOut</code>, and <code>ResetZoom</code> stay on the map. The drop-down search box and country list keep <code>+</code>, <code>−</code>, and the arrow keys. <code>KryptonWorldMap.Values.Zoom</code> is 1 for the whole world and clamps to 16. Hit testing uses the same window as the drawing. The map control can also be dropped on a form by itself. <code>KryptonWorldMap.Values.SelectedCountryCode</code> stays in sync with <code>KryptonCountryChooser.Values.SelectedCountryCode</code>.</p>
+<h2 id="validation">Validation</h2>
+<ul>
+<li>NUnit: <code>Source/Unit Tests/Utilities/Krypton.Toolkit.Utilities.Tests</code> (<code>net10.0-windows</code>). Covers lookup, search, custom-catalog validation, include/exclude, selection events, map load, France, United Kingdom, and Antarctica hit tests, an ocean miss, a missing resource, zoom clamping, and map dispose.</li>
+<li>TestForm: <code>KryptonUtilities/Feature/KryptonCountryChooserDemo</code>, registered from <code>StartScreen</code>.</li>
+<li>Screenshots: <code>Scripts/UnitTests/Invoke-CountryChooserScreenshot.ps1</code>.</li>
+<li>Designer defaults: <code>Scripts/UnitTests/UnitTest-DesignerSerializationDefaults.ps1</code>.</li>
+</ul>
+<h2 id="limitations">Limitations</h2>
+<ul>
+<li>Display names are CLDR English. Other languages are a custom <code>CountryRepository</code>.</li>
+<li>No capital city. The tooltip names the largest Natural Earth place instead.</li>
+<li>No per-character highlight inside a list row. <code>KryptonListBox</code> draws one short-text run.</li>
+<li>The map is 110m and omits features with no ISO alpha-2.</li>
+<li>Emoji flags are not used.</li>
+<li>This repository has no DocFX project, so the public contract is the XML docs on the types above.</li>
+</ul>
+
+</article>
+          </div>
+
+          <div class="hidden-sm col-md-2" role="complementary">
+            <div class="sideaffix">
+              <nav class="bs-docs-sidebar hidden-print hidden-xs hidden-sm affix" id="affix">
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer>
+        <div class="grad-bottom"></div>
+        <div class="footer">
+          <div class="container">
+            <span class="pull-right">
+              <a href="#top">Back to top</a>
+            </span>
+      <span>Krypton Component Suite
+BSD 3-Clause License
+© Component Factory Pty Ltd, 2006 - 2016, All rights reserved.</span> <span>Modifications by Peter Wagner (aka PWagner1), Simon Coghlan (aka Smurf-IV), Giduac, Ahmed Abdelhameed, tobitege,  KamaniAR, Lesandro Gotardo (aka lesandrog), Jorge A. Avilés (aka mcpbcs) et al. 2017 - 2026. All rights reserved. <a href="https://github.com/Krypton-Suite">https://github.com/Krypton-Suite</a></span>
+      
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <script type="text/javascript" src="../../../styles/docfx.vendor.min.js"></script>
+    <script type="text/javascript" src="../../../styles/docfx.js"></script>
+    <script type="text/javascript" src="../../../styles/main.js"></script>
+  </body>
+</html>

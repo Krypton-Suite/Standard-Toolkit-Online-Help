@@ -8,6 +8,7 @@ Public types in the **`Krypton.Toolkit.Utilities`** assembly ship with the **`Kr
 | --- | --- |
 | [KryptonComboDropDownControls](KryptonComboDropDownControls.md) | Architecture, contracts, tree/checked-list variants, troubleshooting |
 | [KryptonComboBoxUserControl](KryptonComboDropDownControls.md#kryptoncomboboxusercontrol) | Generic UserControl drop-down host (#3443) |
+| [KryptonFontComboBoxes](KryptonFontComboBoxes.md) | A Krypton ComboBox, which allows font selection |
 | [KryptonTreeComboBox](KryptonComboDropDownControls.md#kryptontreecombobox) | Tree picker combo (#3444) |
 | [KryptonCheckedListComboBox](KryptonComboDropDownControls.md#kryptoncheckedlistcombobox) | Multi-select checked combo (#3445) |
 
@@ -22,6 +23,8 @@ Public types in the **`Krypton.Toolkit.Utilities`** assembly ship with the **`Kr
 | [KryptonCommandLinkButton](../Toolkit/Controls/KryptonCommandLinkButton.md) | Windows command-link button |
 | [KryptonEnumButton](KryptonEnumButton.md) | Button that cycles enum values on click (#3838) |
 | [KryptonCheckBoxExtended](KryptonCheckBoxExtended.md) | Word-wrapped check box with optional subtext |
+| [KryptonCountryChooser](KryptonCountryChooser.md) | Country selection and world map controls |
+| [KryptonSpellChecker](KryptonSpellChecker.md) | A spell checker component. |
 
 ## Display and media
 

@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<!--[if IE]><![endif]-->
+<html>
+
+  <head>
+    <meta charset="utf-8">
+      <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+      <title>Repository Restoration Guide | Krypton Standard Toolkit Documentation </title>
+      <meta name="viewport" content="width=device-width">
+      <meta name="title" content="Repository Restoration Guide | Krypton Standard Toolkit Documentation ">
+    
+    
+      <link rel="shortcut icon" href="../../Krypton.ico">
+      <link rel="stylesheet" href="../../styles/docfx.vendor.min.css">
+      <link rel="stylesheet" href="../../styles/docfx.css">
+      <link rel="stylesheet" href="../../styles/main.css">
+      <meta property="docfx:navrel" content="../../toc.html">
+      <meta property="docfx:tocrel" content="../toc.html">
+    
+    
+    
+  </head>
+  <body data-spy="scroll" data-target="#affix" data-offset="120">
+    <div id="wrapper">
+      <header>
+
+        <nav id="autocollapse" class="navbar navbar-inverse ng-scope" role="navigation">
+          <div class="container">
+            <div class="navbar-header">
+              <button type="button" class="navbar-toggle" data-toggle="collapse" data-target="#navbar">
+                <span class="sr-only">Toggle navigation</span>
+                <span class="icon-bar"></span>
+                <span class="icon-bar"></span>
+                <span class="icon-bar"></span>
+              </button>
+
+              <a class="navbar-brand" href="../../index.html">
+                <img id="logo" class="svg" src="../../Logo.png" alt="">
+              </a>
+            </div>
+            <div class="collapse navbar-collapse" id="navbar">
+              <form class="navbar-form navbar-right" role="search" id="search">
+                <div class="form-group">
+                  <input type="text" class="form-control" id="search-query" placeholder="Search" autocomplete="off">
+                </div>
+              </form>
+            </div>
+          </div>
+        </nav>
+
+        <div class="subnav navbar navbar-default">
+          <div class="container hide-when-search" id="breadcrumb">
+            <ul class="breadcrumb">
+              <li></li>
+            </ul>
+          </div>
+        </div>
+      </header>
+      <div role="main" class="container body-content hide-when-search">
+
+        <div class="sidenav hide-when-search">
+          <a class="btn toc-toggle collapse" data-toggle="collapse" href="#sidetoggle" aria-expanded="false" aria-controls="sidetoggle">Show / Hide Table of Contents</a>
+          <div class="sidetoggle collapse" id="sidetoggle">
+            <div id="sidetoc"></div>
+          </div>
+        </div>
+        <div class="article row grid-right">
+          <div class="col-md-10">
+            <article class="content wrap" id="_content" data-uid="">
+<h1 id="repository-restoration-guide">Repository Restoration Guide</h1>
+
+<h2 id="safely-restoring-selected-content-from-an-archived-branch-after-a-major-reset">Safely restoring selected content from an archived branch after a major reset</h2>
+<p><strong>Purpose:</strong> A reusable, step-by-step procedure for restoring selected
+files, folders, or project areas from an archived Git branch into a
+newer repository baseline without reverting the repository as a whole.</p>
+<p>This guide is intended for the Krypton-Suite Standard-Toolkit
+repository, but the Git procedures are broadly applicable to other
+repositories.</p>
+<hr>
+<h2 id="1-understand-the-restoration-scenario">1. Understand the restoration scenario</h2>
+<p>A repository may undergo a major reset, rewrite, release-baseline
+change, or branch replacement. Older work may still be valuable, so the
+previous state is retained in an archive branch.</p>
+<p>The goal is usually <strong>selective restoration</strong>:</p>
+<ul>
+<li>Keep the new <code>master</code> branch as the starting point.</li>
+<li>Retrieve only the required files or directories from the archived
+branch.</li>
+<li>Review the differences before accepting them.</li>
+<li>Commit the restored content on a new working branch.</li>
+<li>Push that branch and open a pull request against the new <code>master</code>.</li>
+</ul>
+<p>This is different from reverting the reset or merging the entire
+archived branch. A whole-branch merge may reintroduce obsolete history,
+unrelated changes, or content that was deliberately removed.</p>
+<h3 id="key-principle">Key principle</h3>
+<blockquote>
+<p>Restore content from the archive; do not make the new baseline inherit
+the archive's entire history unless that is explicitly intended.</p>
+</blockquote>
+<p>The archive is a source of files, not automatically a branch that should
+be merged back into the new development line.</p>
+<hr>
+<h2 id="2-important-git-concepts">2. Important Git concepts</h2>
+<hr>
+<p>Term                                Meaning in this workflow</p>
+<hr>
+<p><code>origin</code>                            The conventional name for the
+remote repository, usually GitHub.</p>
+<p><code>origin/master</code>                     Your locally cached view of the
+remote <code>master</code> branch, updated by
+<code>git fetch</code>.</p>
+<p>Archive branch                      A branch preserving the repository
+state before the reset.</p>
+<p>Working branch                      A new branch created from the
+current remote <code>master</code> for the
+restoration work.</p>
+<p>Restore source                      The archive branch or commit from
+which files are retrieved.</p>
+<p>Target baseline                     The current <code>origin/master</code> commit
+on which the restoration branch
+should be based.</p>
+<h2 id="non-fast-forward-rejection----------a-push-rejection-indicating-thatthe-remote-branch-has-commits-notcontained-in-the-local-branch">Non-fast-forward rejection          A push rejection indicating that
+the remote branch has commits not
+contained in the local branch.</h2>
+<h3 id="why-git-fetch-matters">Why <code>git fetch</code> matters</h3>
+<p><code>git fetch origin</code> updates remote-tracking references without merging
+anything into your current branch. It is a safe way to refresh your
+knowledge of the remote repository before starting.</p>
+<h3 id="why-git-pull-is-not-the-right-first-step">Why <code>git pull</code> is not the right first step</h3>
+<p><code>git pull</code> fetches and then integrates changes into the current branch.
+If your local branch has unusual or stale ancestry, that integration may
+create a merge or reintroduce history you did not intend to bring back.</p>
+<p>For a restoration branch, explicitly create the branch from the current
+remote baseline instead.</p>
+<hr>
+<h2 id="3-preparation-and-safety-checks">3. Preparation and safety checks</h2>
+<p>Before changing anything:</p>
+<ol>
+<li>Open PowerShell in the local repository directory.</li>
+<li>Confirm that the directory is the intended repository.</li>
+<li>Check for uncommitted changes.</li>
+<li>Fetch the latest remote references.</li>
+<li>Identify the exact target baseline and archive branch.</li>
+<li>Ensure that the archive branch is available locally as a
+remote-tracking branch.</li>
+</ol>
+<p>Example:</p>
+<pre><code class="lang-powershell">Set-Location &quot;Z:\Development\Krypton\Standard-Toolkit&quot;
+
+git status
+git remote -v
+git fetch origin
+git branch -a
+</code></pre>
+<p>Check the current branch and working tree:</p>
+<pre><code class="lang-powershell">git branch --show-current
+git status --short
+</code></pre>
+<p>If <code>git status</code> shows local modifications, do not blindly overwrite
+them. Either commit the work, stash it, or move it to a separate branch
+before proceeding.</p>
+<p>To stash tracked and untracked changes:</p>
+<pre><code class="lang-powershell">git stash push --include-untracked -m &quot;Work in progress before restoration&quot;
+</code></pre>
+<p>To inspect stashes later:</p>
+<pre><code class="lang-powershell">git stash list
+</code></pre>
+<p>Do not use <code>git reset --hard</code>, <code>git clean -fd</code>, or similar destructive
+commands as routine preparation steps. They can discard local work.</p>
+<hr>
+<h2 id="4-identify-the-correct-target-and-archive-branches">4. Identify the correct target and archive branches</h2>
+<p>List local and remote branches:</p>
+<pre><code class="lang-powershell">git branch -a
+</code></pre>
+<p>Confirm the latest remote <code>master</code> commit:</p>
+<pre><code class="lang-powershell">git log -1 --oneline origin/master
+</code></pre>
+<p>Confirm the archive branch's latest commit:</p>
+<pre><code class="lang-powershell">git log -1 --oneline origin/archive/master-before-reset
+</code></pre>
+<p>Replace <code>archive/master-before-reset</code> with the actual archive branch
+name.</p>
+<p>If you know the expected commit IDs, verify them:</p>
+<pre><code class="lang-powershell">git show --no-patch --format=fuller origin/master
+git show --no-patch --format=fuller origin/archive/master-before-reset
+</code></pre>
+<p>This is particularly important after a branch reset. A local branch
+named <code>master</code> may still point to the old history even though the remote
+<code>master</code> now points to a new baseline.</p>
+<p><strong>Do not assume that your local <code>master</code> is current.</strong> Use
+<code>origin/master</code> after fetching when establishing the restoration branch.</p>
+<hr>
+<h2 id="5-create-a-clean-restoration-branch-from-the-new-baseline">5. Create a clean restoration branch from the new baseline</h2>
+<p>Create the working branch directly from the current remote <code>master</code>.</p>
+<pre><code class="lang-powershell">git switch -c restore-selected-content origin/master
+</code></pre>
+<p>If a local branch with that name already exists and you are certain it
+contains no work that must be preserved, you can recreate it with:</p>
+<pre><code class="lang-powershell">git switch -C restore-selected-content origin/master
+</code></pre>
+<p><code>-C</code> resets the named local branch to the specified starting point. Use
+it carefully: it can move the local branch away from commits that were
+previously on it.</p>
+<p>Verify the result:</p>
+<pre><code class="lang-powershell">git status -sb
+git log -1 --oneline
+git merge-base HEAD origin/master
+</code></pre>
+<p>The branch should be based on the current <code>origin/master</code>. The latest
+commit should match the target baseline before you make restoration
+changes.</p>
+<h3 id="if-the-local-branch-name-is-already-in-use">If the local branch name is already in use</h3>
+<p>If you need to preserve an existing local branch, choose a new name
+rather than resetting it. For example:</p>
+<pre><code class="lang-powershell">git switch -c restore-selected-content-v2 origin/master
+</code></pre>
+<p>A clear, unique branch name is safer than reusing a name associated with
+stale work.</p>
+<hr>
+<h2 id="6-compare-the-archive-with-the-new-baseline">6. Compare the archive with the new baseline</h2>
+<p>Before restoring anything, inspect what differs between the target
+baseline and the archive.</p>
+<p>To list changed paths:</p>
+<pre><code class="lang-powershell">git diff --name-status origin/master origin/archive/master-before-reset
+</code></pre>
+<p>To compare a particular project area:</p>
+<pre><code class="lang-powershell">git diff --name-status origin/master origin/archive/master-before-reset -- &quot;Source/Path/To/Area&quot;
+</code></pre>
+<p>To see a summary of the differences:</p>
+<pre><code class="lang-powershell">git diff --stat origin/master origin/archive/master-before-reset -- &quot;Source/Path/To/Area&quot;
+</code></pre>
+<p>To inspect the actual patch:</p>
+<pre><code class="lang-powershell">git diff origin/master origin/archive/master-before-reset -- &quot;Source/Path/To/Area&quot;
+</code></pre>
+<p>The <code>--</code> separates Git revision arguments from path arguments. Include
+it when specifying paths.</p>
+<h3 id="understand-the-name-status-output">Understand the name-status output</h3>
+<p>Common status codes include:</p>
+<p>Status   Meaning</p>
+<hr>
+<p><code>A</code>      Added in the archive relative to the target.
+<code>M</code>      Modified.
+<code>D</code>      Deleted in the archive relative to the target.
+<code>R</code>      Detected rename.
+<code>C</code>      Detected copy.</p>
+<p>A deletion deserves particular attention. Restoring from an archive can
+remove a file that exists in the new baseline if that file was deleted
+in the archive. Confirm that this is intended.</p>
+<h3 id="review-the-scope-before-proceeding">Review the scope before proceeding</h3>
+<p>Ask:</p>
+<ul>
+<li>Is this project area still part of the current product architecture?</li>
+<li>Have its dependencies, namespaces, APIs, or target frameworks
+changed?</li>
+<li>Were files intentionally removed during the reset?</li>
+<li>Does the archive contain generated, obsolete, or machine-specific
+files?</li>
+<li>Are there new files in the current baseline that must be retained?</li>
+<li>Does the restoration depend on other archived components that are
+not included in the proposed scope?</li>
+</ul>
+<p>Do not assume that every archived file is suitable for the new baseline
+simply because it compiled previously.</p>
+<hr>
+<h2 id="7-restore-selected-files-or-directories">7. Restore selected files or directories</h2>
+<p>Once the scope is understood, restore only the paths that are required.</p>
+<h3 id="recommended-method-restore-into-the-working-tree-and-staging-area">Recommended method: restore into the working tree and staging area</h3>
+<pre><code class="lang-powershell">git restore --source=origin/archive/master-before-reset --staged --worktree -- &quot;Source/Path/To/Area&quot;
+</code></pre>
+<p>You can specify multiple paths:</p>
+<pre><code class="lang-powershell">git restore --source=origin/archive/master-before-reset --staged --worktree -- `
+    &quot;Source/Path/One&quot; `
+    &quot;Source/Path/Two&quot; `
+    &quot;Source/AnotherFile.cs&quot;
+</code></pre>
+<p>This takes the selected paths from the archive and places them in both
+the index (staging area) and working tree.</p>
+<p><strong>Important:</strong> This replaces the selected paths in your working branch
+with their archived versions. It does not merge the file contents
+intelligently with the current versions.</p>
+<p>If you need to preserve some current-baseline changes, restore
+individual files or smaller subdirectories instead of an entire large
+directory.</p>
+<h3 id="restore-without-staging-first">Restore without staging first</h3>
+<p>If you prefer to inspect the restored files before staging them:</p>
+<pre><code class="lang-powershell">git restore --source=origin/archive/master-before-reset --worktree -- &quot;Source/Path/To/Area&quot;
+</code></pre>
+<p>Then review the changes and stage only the intended files:</p>
+<pre><code class="lang-powershell">git add -- &quot;Source/Path/To/Area&quot;
+</code></pre>
+<h3 id="restore-a-single-file">Restore a single file</h3>
+<pre><code class="lang-powershell">git restore --source=origin/archive/master-before-reset --worktree -- &quot;Source/Path/FileName.cs&quot;
+</code></pre>
+<h3 id="restore-a-file-from-a-specific-archived-commit">Restore a file from a specific archived commit</h3>
+<p>If the archive branch has moved, or you want a precisely identified
+historical version, use a commit ID:</p>
+<pre><code class="lang-powershell">git restore --source=&lt;ARCHIVE_COMMIT_ID&gt; --worktree -- &quot;Source/Path/FileName.cs&quot;
+</code></pre>
+<p>Record the archive branch and commit ID used for the restoration. This
+makes the work reproducible.</p>
+<hr>
+<h2 id="8-review-the-restored-content-carefully">8. Review the restored content carefully</h2>
+<p>Do not commit immediately after restoring.</p>
+<p>First inspect the working tree:</p>
+<pre><code class="lang-powershell">git status --short
+git diff --stat
+git diff --name-status
+</code></pre>
+<p>If the restoration was staged, inspect the staged changes:</p>
+<pre><code class="lang-powershell">git diff --cached --stat
+git diff --cached --name-status
+git diff --cached
+</code></pre>
+<p>If you restored without staging, inspect the unstaged changes:</p>
+<pre><code class="lang-powershell">git diff
+</code></pre>
+<h3 id="check-for-unexpected-files-and-naming-issues">Check for unexpected files and naming issues</h3>
+<p>Pay attention to:</p>
+<ul>
+<li>Unexpected deletions or additions.</li>
+<li>Renames that may actually be delete-and-add operations.</li>
+<li>Duplicate files or duplicate types.</li>
+<li>Files with unusual Unicode characters in their names.</li>
+<li>Trailing spaces or unusual line endings.</li>
+<li>Accidentally restored build output, caches, temporary files, or
+user-specific configuration.</li>
+<li>Changes to project files that may affect package references, target
+frameworks, build order, or project inclusion.</li>
+</ul>
+<p>PowerShell can show file names in a directory:</p>
+<pre><code class="lang-powershell">Get-ChildItem -LiteralPath &quot;Source/Path/To/Area&quot; -Force |
+    Select-Object Name, FullName
+</code></pre>
+<p>For a more detailed Git view of unusual paths:</p>
+<pre><code class="lang-powershell">git status --short
+git diff --cached --name-only
+</code></pre>
+<p>If a path looks suspicious, inspect its exact spelling rather than
+assuming it is an ordinary filename.</p>
+<h3 id="compare-individual-files">Compare individual files</h3>
+<p>For a particular file:</p>
+<pre><code class="lang-powershell">git diff origin/master origin/archive/master-before-reset -- &quot;Source/Path/FileName.cs&quot;
+</code></pre>
+<p>This shows how the archived file differs from the new baseline.</p>
+<h3 id="unstage-or-discard-an-accidental-restoration">Unstage or discard an accidental restoration</h3>
+<p>If you staged a file accidentally but want to keep its working-tree
+content:</p>
+<pre><code class="lang-powershell">git restore --staged -- &quot;Source/Path/FileName.cs&quot;
+</code></pre>
+<p>If you want to discard the local change and return to the current branch
+version:</p>
+<pre><code class="lang-powershell">git restore --worktree -- &quot;Source/Path/FileName.cs&quot;
+</code></pre>
+<p>Be careful: the second command discards modifications to that file.</p>
+<hr>
+<h2 id="9-resolve-conflicts-between-old-and-new-implementations">9. Resolve conflicts between old and new implementations</h2>
+<p>An archived implementation may not fit the current architecture.</p>
+<p>Examples include:</p>
+<ul>
+<li>A type moved to another assembly or namespace.</li>
+<li>A public API that has changed.</li>
+<li>A dependency that is no longer used.</li>
+<li>A project file that now targets different frameworks.</li>
+<li>A shared resource or helper that has been relocated.</li>
+<li>A newer implementation that supersedes the archived one.</li>
+</ul>
+<p>In these cases, do not simply overwrite the current implementation and
+hope the build catches everything.</p>
+<p>Instead:</p>
+<ol>
+<li>Identify the current implementation and its dependencies.</li>
+<li>Compare it with the archived implementation.</li>
+<li>Determine which behaviour is still required.</li>
+<li>Port the necessary behaviour into the current architecture.</li>
+<li>Retain current-baseline changes that are still valid.</li>
+<li>Add or update tests where appropriate.</li>
+<li>Document any intentional differences from the archived version.</li>
+</ol>
+<p>A selective restore is a starting point for integration, not proof that
+the old code is compatible.</p>
+<hr>
+<h2 id="10-validate-the-restoration">10. Validate the restoration</h2>
+<p>Validation should match the scope of the restored content.</p>
+<p>At minimum:</p>
+<ol>
+<li>Build the affected project or solution.</li>
+<li>Run relevant automated tests.</li>
+<li>Check all supported target frameworks.</li>
+<li>Check for compiler warnings and errors introduced by the
+restoration.</li>
+<li>Review public API or compatibility implications.</li>
+<li>Confirm that unrelated projects still build.</li>
+</ol>
+<p>For a multi-targeted .NET project, do not validate only the newest
+target framework if the repository supports older frameworks too.</p>
+<p>Typical commands (adjust project and configuration names to the
+repository):</p>
+<pre><code class="lang-powershell">dotnet restore &quot;Path\To\Project.csproj&quot;
+dotnet build &quot;Path\To\Project.csproj&quot; --no-restore
+dotnet test &quot;Path\To\TestProject.csproj&quot;
+</code></pre>
+<p>If the repository uses a solution-level build or custom build scripts,
+use the documented project workflow.</p>
+<p>Record:</p>
+<ul>
+<li>Commands executed.</li>
+<li>Target frameworks tested.</li>
+<li>Tests passed or failed.</li>
+<li>Known failures that predate the restoration.</li>
+<li>Any validation that could not be performed.</li>
+</ul>
+<p>Do not describe a restoration as fully validated if only a partial build
+was completed.</p>
+<hr>
+<h2 id="11-stage-and-commit-the-restoration">11. Stage and commit the restoration</h2>
+<p>If the files were restored with <code>--staged</code>, they may already be staged.
+Check:</p>
+<pre><code class="lang-powershell">git status
+git diff --cached --stat
+</code></pre>
+<p>If you restored without staging, add the intended paths:</p>
+<pre><code class="lang-powershell">git add -- &quot;Source/Path/To/Area&quot;
+</code></pre>
+<p>Review the exact staged changes one final time:</p>
+<pre><code class="lang-powershell">git diff --cached --check
+git diff --cached --stat
+git diff --cached --name-status
+</code></pre>
+<p><code>git diff --cached --check</code> helps identify whitespace errors.</p>
+<p>Commit with a clear message:</p>
+<pre><code class="lang-powershell">git commit -m &quot;Restore selected repository content from archive&quot;
+</code></pre>
+<p>A good commit message should describe the restored area and intent.
+Avoid vague messages such as <code>Fix</code>, <code>Update</code>, or <code>Restore files</code>.</p>
+<p>After committing:</p>
+<pre><code class="lang-powershell">git status -sb
+git log -1 --oneline
+</code></pre>
+<p>The working tree should be clean unless you deliberately have additional
+uncommitted work.</p>
+<hr>
+<h2 id="12-push-the-working-branch">12. Push the working branch</h2>
+<p>Before pushing, refresh remote references:</p>
+<pre><code class="lang-powershell">git fetch origin
+</code></pre>
+<p>Push the new branch and set its upstream:</p>
+<pre><code class="lang-powershell">git push -u origin restore-selected-content
+</code></pre>
+<p>Replace the branch name with the one you created.</p>
+<h3 id="if-the-push-is-rejected-as-non-fast-forward">If the push is rejected as non-fast-forward</h3>
+<p>A message such as:</p>
+<pre><code class="lang-text">! [rejected] restore-selected-content -&gt; restore-selected-content (non-fast-forward)
+</code></pre>
+<p>usually means a remote branch with that name already exists and contains
+commits that your local branch does not have.</p>
+<p>This can happen when:</p>
+<ul>
+<li>The remote branch is left over from earlier work.</li>
+<li>A local branch was recreated from the new <code>origin/master</code>.</li>
+<li>The remote branch still points to the old pre-reset history.</li>
+<li>The local and remote branches now have unrelated or divergent
+ancestry.</li>
+</ul>
+<p><strong>Do not immediately pull, merge, rebase, or force-push.</strong> First inspect
+the remote branch:</p>
+<pre><code class="lang-powershell">git fetch origin
+git log --oneline --graph --decorate --all -30
+git status -sb
+</code></pre>
+<p>Check whether the remote branch exists:</p>
+<pre><code class="lang-powershell">git ls-remote --heads origin restore-selected-content
+</code></pre>
+<p>If the remote branch is an old branch that you do not intend to update,
+leave it untouched and use a fresh branch name.</p>
+<p>For example, rename the local branch:</p>
+<pre><code class="lang-powershell">git branch -m restore-selected-content-v2
+</code></pre>
+<p>Then push the new name:</p>
+<pre><code class="lang-powershell">git push -u origin restore-selected-content-v2
+</code></pre>
+<p>This avoids overwriting the existing remote branch and avoids merging
+stale history into the restoration work.</p>
+<h3 id="when-should-a-force-push-be-considered">When should a force push be considered?</h3>
+<p>A force push can overwrite remote history. It should not be the routine
+solution to a branch-name collision, particularly when the remote branch
+may contain valuable work.</p>
+<p>Only consider it when all of the following are true:</p>
+<ul>
+<li>You have confirmed exactly what is on the remote branch.</li>
+<li>The branch is yours to replace.</li>
+<li>Its existing commits are no longer required.</li>
+<li>The repository's branch policies permit the operation.</li>
+<li>The team has explicitly agreed to the replacement.</li>
+</ul>
+<p>If a history rewrite is genuinely required, <code>--force-with-lease</code> is
+generally safer than <code>--force</code>, but it is still a history-rewriting
+operation and must be used deliberately.</p>
+<hr>
+<h2 id="13-open-and-review-the-pull-request">13. Open and review the pull request</h2>
+<p>Once the new branch has been pushed:</p>
+<ol>
+<li>Open the repository on GitHub.</li>
+<li>Create a pull request.</li>
+<li>Set the base to the current <code>master</code>.</li>
+<li>Set the compare branch to your new restoration branch.</li>
+<li>Confirm that the pull request contains only the intended
+restoration.</li>
+<li>Review the changed-file list and diff.</li>
+<li>Include the source archive branch and commit in the pull request
+description.</li>
+<li>Include build and test results.</li>
+<li>Explain any files intentionally omitted or adapted.</li>
+</ol>
+<p>A typical comparison URL has this form:</p>
+<pre><code class="lang-text">https://github.com/OWNER/REPOSITORY/compare/master...restore-selected-content
+</code></pre>
+<p>Replace the owner, repository, and branch names as appropriate.</p>
+<h3 id="suggested-pull-request-description">Suggested pull request description</h3>
+<pre><code class="lang-markdown">## Summary
+
+Restores selected repository content from the archived branch into the current master baseline.
+
+## Source
+
+- Archive branch: `archive/master-before-reset`
+- Archive commit: `&lt;ARCHIVE_COMMIT_ID&gt;`
+- Target baseline: `&lt;TARGET_MASTER_COMMIT_ID&gt;`
+
+## Scope
+
+- &lt;Describe the restored project area&gt;
+- &lt;List any intentionally excluded areas&gt;
+
+## Compatibility and integration
+
+- &lt;Describe adaptations made for the current architecture&gt;
+- &lt;Describe dependencies or API changes reviewed&gt;
+
+## Validation
+
+- [ ] Relevant project builds
+- [ ] Supported target frameworks checked
+- [ ] Relevant automated tests pass
+- [ ] Changed files reviewed
+- [ ] No unintended changes included
+
+## Notes
+
+- &lt;Document known limitations or follow-up work&gt;
+</code></pre>
+<hr>
+<h2 id="14-common-mistakes-and-how-to-avoid-them">14. Common mistakes and how to avoid them</h2>
+<hr>
+<p>Mistake                 Why it is risky         Safer approach</p>
+<hr>
+<p>Creating the            It may retain the old   Fetch and branch from
+restoration branch from history rather than the <code>origin/master</code>.
+a stale local <code>master</code>  new baseline.</p>
+<p>Assuming <code>git pull</code>     It may integrate        Explicitly create a
+will correct the branch unwanted history or     clean branch from
+create a merge.         <code>origin/master</code>.</p>
+<p>Merging the entire      It may reintroduce      Restore only the
+archive branch          unrelated or obsolete   required paths.
+content.</p>
+<p>Restoring a whole large It may overwrite        Compare first and
+directory without       current files or        restore the smallest
+reviewing it            reintroduce deletions.  sensible scope.</p>
+<p>Committing immediately  Accidental deletions or Inspect staged and
+after <code>git restore</code>     unrelated changes may   unstaged diffs first.
+be included.</p>
+<p>Force-pushing after a   It may overwrite        Use a new branch name
+rejection               another branch's work.  when the remote name is
+occupied.</p>
+<p>Treating a successful   Other target frameworks Validate all relevant
+build as complete       or tests may still      targets and test
+validation              fail.                   suites.</p>
+<p>Assuming archived code  The current             Review dependencies and
+is compatible           architecture may have   adapt the code where
+changed.                necessary.</p>
+<h2 id="using-destructive-------local-work-can-be-------check-status-andcleanup-commands--------permanently-lost-------preserve-work-beforecasually----------------------------------------cleanup">Using destructive       Local work can be       Check status and
+cleanup commands        permanently lost.       preserve work before
+casually                                        cleanup.</h2>
+<hr>
+<h2 id="15-useful-command-reference">15. Useful command reference</h2>
+<h3 id="refresh-and-inspect">Refresh and inspect</h3>
+<pre><code class="lang-powershell">git fetch origin
+git status -sb
+git branch -a
+git log -1 --oneline origin/master
+git log -1 --oneline origin/archive/master-before-reset
+</code></pre>
+<h3 id="create-a-branch-from-the-current-remote-baseline">Create a branch from the current remote baseline</h3>
+<pre><code class="lang-powershell">git switch -c restore-selected-content origin/master
+</code></pre>
+<h3 id="compare-archive-and-target">Compare archive and target</h3>
+<pre><code class="lang-powershell">git diff --name-status origin/master origin/archive/master-before-reset
+git diff --stat origin/master origin/archive/master-before-reset -- &quot;Source/Path&quot;
+git diff origin/master origin/archive/master-before-reset -- &quot;Source/Path&quot;
+</code></pre>
+<h3 id="restore-selected-content">Restore selected content</h3>
+<pre><code class="lang-powershell">git restore --source=origin/archive/master-before-reset --staged --worktree -- &quot;Source/Path&quot;
+</code></pre>
+<h3 id="review">Review</h3>
+<pre><code class="lang-powershell">git status --short
+git diff --cached --check
+git diff --cached --stat
+git diff --cached --name-status
+git diff --cached
+</code></pre>
+<h3 id="commit-and-push">Commit and push</h3>
+<pre><code class="lang-powershell">git commit -m &quot;Restore selected repository content from archive&quot;
+git fetch origin
+git push -u origin restore-selected-content
+</code></pre>
+<h3 id="resolve-an-occupied-remote-branch-name-safely">Resolve an occupied remote branch name safely</h3>
+<pre><code class="lang-powershell">git branch -m restore-selected-content-v2
+git push -u origin restore-selected-content-v2
+</code></pre>
+<hr>
+<h2 id="16-recommended-end-to-end-procedure">16. Recommended end-to-end procedure</h2>
+<p>For most selective restoration tasks, this is the safest repeatable
+sequence:</p>
+<pre><code class="lang-powershell"># 1. Open the repository
+Set-Location &quot;Z:\Development\Krypton\Standard-Toolkit&quot;
+
+# 2. Check for local work and refresh remote references
+git status
+git fetch origin
+
+# 3. Confirm the target and archive commits
+git log -1 --oneline origin/master
+git log -1 --oneline origin/archive/master-before-reset
+
+# 4. Create a clean branch from the current remote master
+git switch -c restore-selected-content origin/master
+
+# 5. Compare the required area before restoring
+git diff --name-status origin/master origin/archive/master-before-reset -- &quot;Source/Path&quot;
+
+# 6. Restore only the approved paths
+git restore --source=origin/archive/master-before-reset --staged --worktree -- &quot;Source/Path&quot;
+
+# 7. Review the complete staged change
+git status --short
+git diff --cached --check
+git diff --cached --stat
+git diff --cached --name-status
+git diff --cached
+
+# 8. Build and test the affected components
+# Run the appropriate repository-specific validation commands.
+
+# 9. Commit
+git commit -m &quot;Restore selected repository content from archive&quot;
+
+# 10. Confirm the branch is clean and push it
+git status -sb
+git fetch origin
+git push -u origin restore-selected-content
+</code></pre>
+<p>If step 10 reports a non-fast-forward rejection because the remote
+branch name is already occupied by old work, do not pull or force-push
+automatically. Rename the local branch to a fresh name and push that
+instead.</p>
+<hr>
+<h2 id="17-final-checklist">17. Final checklist</h2>
+<p>Before considering the restoration complete:</p>
+<ul>
+<li>[ ] The archive branch and source commit were identified.</li>
+<li>[ ] The current remote <code>master</code> baseline was fetched and verified.</li>
+<li>[ ] The restoration branch was created from <code>origin/master</code>.</li>
+<li>[ ] The archive-to-baseline differences were reviewed.</li>
+<li>[ ] Only the intended paths were restored.</li>
+<li>[ ] Current-baseline changes were not unintentionally overwritten.</li>
+<li>[ ] Unexpected deletions, renames, and unusual filenames were
+investigated.</li>
+<li>[ ] Compatibility with the current architecture was reviewed.</li>
+<li>[ ] Relevant builds and tests were run.</li>
+<li>[ ] The staged diff was checked before committing.</li>
+<li>[ ] The restoration was committed on the dedicated working branch.</li>
+<li>[ ] The branch was pushed without overwriting unrelated remote
+history.</li>
+<li>[ ] The pull request targets the current <code>master</code>.</li>
+<li>[ ] The pull request documents the archive source and validation
+results.</li>
+</ul>
+<hr>
+<h2 id="18-closing-guidance">18. Closing guidance</h2>
+<p>The safest restoration is a controlled, reviewable transfer of selected
+content from a known historical source into a known current baseline.</p>
+<p>Keep the new baseline authoritative, use the archive only as the source
+for the content you need, and make the restoration in a dedicated
+branch. Compare before restoring, inspect before committing, validate
+before opening the pull request, and avoid force-pushing when a fresh
+branch name will solve the problem.</p>
+<p>That process makes future restorations easier to audit, easier to
+review, and much less likely to disturb the repository's post-reset
+history.</p>
+
+</article>
+          </div>
+
+          <div class="hidden-sm col-md-2" role="complementary">
+            <div class="sideaffix">
+              <nav class="bs-docs-sidebar hidden-print hidden-xs hidden-sm affix" id="affix">
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer>
+        <div class="grad-bottom"></div>
+        <div class="footer">
+          <div class="container">
+            <span class="pull-right">
+              <a href="#top">Back to top</a>
+            </span>
+      <span>Krypton Component Suite
+BSD 3-Clause License
+© Component Factory Pty Ltd, 2006 - 2016, All rights reserved.</span> <span>Modifications by Peter Wagner (aka PWagner1), Simon Coghlan (aka Smurf-IV), Giduac, Ahmed Abdelhameed, tobitege,  KamaniAR, Lesandro Gotardo (aka lesandrog), Jorge A. Avilés (aka mcpbcs) et al. 2017 - 2026. All rights reserved. <a href="https://github.com/Krypton-Suite">https://github.com/Krypton-Suite</a></span>
+      
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <script type="text/javascript" src="../../styles/docfx.vendor.min.js"></script>
+    <script type="text/javascript" src="../../styles/docfx.js"></script>
+    <script type="text/javascript" src="../../styles/main.js"></script>
+  </body>
+</html>

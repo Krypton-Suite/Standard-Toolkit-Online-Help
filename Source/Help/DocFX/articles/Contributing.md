@@ -23,6 +23,7 @@ If you are wanting to contribute to the toolkit, the articles below will guide y
 * [Kill Switches](Contributing/Build%20System/KillSwitches.md)
 * [Krypton RTL Audit Summary](Contributing/Auditing/KryptonRTLAuditSummary.md)
 * [Krypton Toolkit Audit](Contributing/Auditing/KryptonToolkitAudit.md)
+* [Repository Restoration Guide](Contributing/RepositoryRestorationGuide.md)
 * [Using the MSBuild Log Viewer](Contributing/UsingtheMSBuildLogViewer.md)
 * [Using Custom Pre-Processor Directives](Contributing/UsingCustomPreProcessorDirectives.md)
 * [Using SLNX in Visual Studio](Contributing/UsingSLNXinVisualStudio.md)

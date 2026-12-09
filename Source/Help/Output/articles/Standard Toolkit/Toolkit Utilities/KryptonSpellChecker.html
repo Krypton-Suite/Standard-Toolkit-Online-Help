@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<!--[if IE]><![endif]-->
+<html>
+
+  <head>
+    <meta charset="utf-8">
+      <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+      <title>KryptonSpellChecker | Krypton Standard Toolkit Documentation </title>
+      <meta name="viewport" content="width=device-width">
+      <meta name="title" content="KryptonSpellChecker | Krypton Standard Toolkit Documentation ">
+    
+    
+      <link rel="shortcut icon" href="../../../Krypton.ico">
+      <link rel="stylesheet" href="../../../styles/docfx.vendor.min.css">
+      <link rel="stylesheet" href="../../../styles/docfx.css">
+      <link rel="stylesheet" href="../../../styles/main.css">
+      <meta property="docfx:navrel" content="../../../toc.html">
+      <meta property="docfx:tocrel" content="../../toc.html">
+    
+    
+    
+  </head>
+  <body data-spy="scroll" data-target="#affix" data-offset="120">
+    <div id="wrapper">
+      <header>
+
+        <nav id="autocollapse" class="navbar navbar-inverse ng-scope" role="navigation">
+          <div class="container">
+            <div class="navbar-header">
+              <button type="button" class="navbar-toggle" data-toggle="collapse" data-target="#navbar">
+                <span class="sr-only">Toggle navigation</span>
+                <span class="icon-bar"></span>
+                <span class="icon-bar"></span>
+                <span class="icon-bar"></span>
+              </button>
+
+              <a class="navbar-brand" href="../../../index.html">
+                <img id="logo" class="svg" src="../../../Logo.png" alt="">
+              </a>
+            </div>
+            <div class="collapse navbar-collapse" id="navbar">
+              <form class="navbar-form navbar-right" role="search" id="search">
+                <div class="form-group">
+                  <input type="text" class="form-control" id="search-query" placeholder="Search" autocomplete="off">
+                </div>
+              </form>
+            </div>
+          </div>
+        </nav>
+
+        <div class="subnav navbar navbar-default">
+          <div class="container hide-when-search" id="breadcrumb">
+            <ul class="breadcrumb">
+              <li></li>
+            </ul>
+          </div>
+        </div>
+      </header>
+      <div role="main" class="container body-content hide-when-search">
+
+        <div class="sidenav hide-when-search">
+          <a class="btn toc-toggle collapse" data-toggle="collapse" href="#sidetoggle" aria-expanded="false" aria-controls="sidetoggle">Show / Hide Table of Contents</a>
+          <div class="sidetoggle collapse" id="sidetoggle">
+            <div id="sidetoc"></div>
+          </div>
+        </div>
+        <div class="article row grid-right">
+          <div class="col-md-10">
+            <article class="content wrap" id="_content" data-uid="">
+<h1 id="kryptonspellchecker">KryptonSpellChecker</h1>
+
+<p><code>KryptonSpellChecker</code> is an opt-in component in <code>Krypton.Toolkit.Utilities</code>. It checks spelling with the Windows spell checker and can check grammar against an endpoint the application configures. The core <code>Krypton.Toolkit</code> assembly does not reference either engine. The component is packed only through <code>Krypton.Standard.Toolkit</code>.</p>
+<h2 id="architecture">Architecture</h2>
+<p>One pipeline serves continuous, on-demand, and validation checks. A mode decides when a check runs. A provider decides what runs. The language decides which Windows checker is created.</p>
+<pre><code>KryptonSpellChecker
+  -&gt; SpellCheckPipeline
+       -&gt; ISpellCheckProvider     (Windows ISpellChecker, or a registered provider)
+       -&gt; IGrammarCheckProvider   (optional; LanguageTool HTTP client when an endpoint is set)
+       -&gt; word lists              (personal, custom, session, per control)
+  -&gt; ISpellCheckerControlAdapter  (text box, rich text, editable combo, live grid editor, or a custom adapter)
+</code></pre>
+<p>Precedence, in order:</p>
+<ol>
+<li>The request: language, spelling and/or grammar, range, suggestion limit, and optional language spans. A request does not turn a disabled mode back on.</li>
+<li>Per-control <code>Inherit</code> / <code>Enabled</code> / <code>Disabled</code>.</li>
+<li>The component defaults.</li>
+<li>The provider. A missing proofing language is unavailable. <code>en-GB</code> is not replaced with <code>en-US</code>.</li>
+</ol>
+<p>A control is checked only after the extender enables it. The constructor does not call COM, start a timer, or open a file.</p>
+<h2 id="public-api">Public API</h2>
+<p>Namespace <code>Krypton.Toolkit.Utilities</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ContinuousChecking</code>, <code>OnDemandChecking</code>, <code>ValidationChecking</code></td>
+<td>Independent modes. All default to on.</td>
+</tr>
+<tr>
+<td><code>SpellingEnabled</code>, <code>GrammarEnabled</code></td>
+<td>Spelling defaults to on. Grammar defaults to off.</td>
+</tr>
+<tr>
+<td><code>Language</code></td>
+<td>Culture name. Empty means unset.</td>
+</tr>
+<tr>
+<td><code>DebounceInterval</code></td>
+<td>Idle time before a continuous check. Default 400 ms.</td>
+</tr>
+<tr>
+<td><code>SuggestionLimit</code></td>
+<td>Suggestions stored on each issue. Default 8.</td>
+</tr>
+<tr>
+<td><code>GrammarEndpoint</code></td>
+<td>LanguageTool-compatible URL. Empty sends nothing.</td>
+</tr>
+<tr>
+<td><code>UseWindowsSpellChecker</code></td>
+<td>Use Windows when no registered provider supports the language. Default on.</td>
+</tr>
+<tr>
+<td><code>AutomaticLanguageDetection</code></td>
+<td>Reserved. Version 120 does not detect a language.</td>
+</tr>
+<tr>
+<td><code>CheckAsync</code>, <code>CheckTextAsync</code>, <code>ValidateAsync</code></td>
+<td>Async checks. Each accepts <code>CancellationToken</code>.</td>
+</tr>
+<tr>
+<td><code>RegisterSpellingProvider</code>, <code>RegisterGrammarProvider</code>, <code>RegisterAdapter</code></td>
+<td>Replace or extend the engines and the controls.</td>
+</tr>
+<tr>
+<td><code>AvailableLanguages</code></td>
+<td>Languages the providers can actually check.</td>
+</tr>
+<tr>
+<td><code>IgnoreWord</code>, <code>AddToPersonalDictionary</code>, <code>AddToCustomDictionary</code></td>
+<td>Filter spelling hits. Files are UTF-8, one word per line, for one culture.</td>
+</tr>
+</tbody>
+</table>
+<p><code>ValidateAsync</code> returns a result and does not change text, adornments, or form submission. <code>ApplySuggestion</code> is the only path that replaces text. The caret is restored when it was outside the replaced span.</p>
+<p>Events: <code>CheckCompleted</code> (one per pass), <code>DiagnosticsChanged</code> (adornments changed; validation does not raise this), <code>ProviderError</code> (no document text).</p>
+<p>Offsets are UTF-16 code units. An issue that would split a surrogate pair or a combining mark is widened to the whole character.</p>
+<h2 id="controls">Controls</h2>
+<p>Built-in adapters:</p>
+<ul>
+<li><code>KryptonTextBox</code>, including a ribbon or tool-strip host when that inner box is enabled. Password, read-only, disabled, and design mode are skipped.</li>
+<li><code>KryptonRichTextBox</code>. Replacement uses <code>Select</code> and <code>SelectedText</code>, so surrounding RTF and undo survive. Underlines are painted; they are not written into the RTF.</li>
+<li>Editable <code>KryptonComboBox</code> (<code>DropDown</code> and <code>Simple</code>). <code>DropDownList</code> is refused. The wave is drawn on the closed text and on the focused edit.</li>
+<li><code>DataGridView</code> and <code>KryptonDataGridView</code> text cells. The live editor and the idle cells that are on screen both show the wave. The cell being edited is left to the editor.</li>
+</ul>
+<p>A third party implements <code>ISpellCheckerControlAdapter</code> and passes a factory to <code>RegisterAdapter</code>. The factory is not a subclass of a Krypton control. The TestForm demo registers one for a plain <code>TextBox</code>.</p>
+<p>Toolkit raises internal paint and context-menu events. With no subscriber, painting and the existing menu are unchanged. When the pointer is on an issue, the suggestion menu offers replacements, ignore, add to the personal or custom dictionary, and recheck. An assigned <code>KryptonContextMenu</code> gets that group prepended. Otherwise the component shows its own menu and marks the message handled.</p>
+<h2 id="windows-spelling">Windows spelling</h2>
+<p>COM types stay inside the spell-checker folder. The provider calls <code>Check</code> and <code>Suggest</code>. It does not call <code>Add</code>, <code>Ignore</code>, or <code>ComprehensiveCheck</code>, so it does not write the Windows user dictionary and it does not label Windows contextual hits as grammar.</p>
+<p>One <code>ISpellChecker</code> is cached per language tag. COM calls are serialized. Text is read on the UI thread and checked off the UI thread. Cancellation happens between pieces of a long string; a single COM call is not aborted. A newer edit drops the in-flight result.</p>
+<p>Windows 7, or a machine with no proofing language, still loads the component. That check returns <code>Unavailable</code>.</p>
+<h2 id="grammar">Grammar</h2>
+<p><code>IGrammarCheckProvider</code> is optional. The built-in client posts to <code>{endpoint}/v2/check</code> and reads <code>{endpoint}/v2/languages</code>. There is no default URL. Spelling still runs when grammar is unavailable. Misspellings from the grammar service are ignored so they are not reported twice.</p>
+<h2 id="word-lists">Word lists</h2>
+<p>Personal, custom, session, and per-control lists are separate. A word stored for <code>en-GB</code> is not accepted for <code>en-US</code>. <code>Ignore</code> hides one occurrence until the text changes. <code>Ignore all</code> hides the word on that control. These lists filter Windows results. They are not written to the Windows user dictionary.</p>
+<p><code>.kdic</code> is the Krypton word list: UTF-8, a <code># culture:</code> header, then one word per line. <code>LoadCustomDictionary(path)</code> reads that culture from the header. The <code>(path, culture)</code> overload uses the header when it is present. <code>SaveCustomDictionary</code> writes this format and does not rewrite a Hunspell file.</p>
+<p><code>.dic</code> is a Hunspell dictionary. The matching <code>.aff</code> is the sibling with the same base name. A missing <code>.aff</code> fails the load. The culture is the argument, or <code>en_GB</code> / <code>en-GB</code> taken from the file name when that name is a known culture. Acceptance covers stems and inflected forms: prefix and suffix rules, cross product, continuation flags to a depth of three, <code>NEEDAFFIX</code>, <code>FORBIDDENWORD</code>, <code>KEEPCASE</code>, and <code>FULLSTRIP</code>. Compounding, suggestion tables, and character maps are ignored. Windows still supplies suggestions.</p>
+<p><code>UnloadCustomDictionary</code> drops a file loaded earlier. Words added with <code>AddToCustomDictionary</code> stay.</p>
+<h2 id="squiggles">Squiggles</h2>
+<p>Spelling issues are a wave. Other kinds are a dotted line. The colours come from the palette: <code>GetSpellCheckSpellingColor</code> and <code>GetSpellCheckGrammarColor</code>. A builtin theme supplies red <code>196, 32, 32</code> and blue <code>30, 90, 180</code>. A custom palette exposes <code>SpellCheck.Spelling</code> and <code>SpellCheck.Grammar</code>; <code>Color.Empty</code> inherits the base palette. High contrast still uses the window frame colour, and the menu text does not rely on colour.</p>
+<p>The wave is drawn on <code>KryptonTextBox</code>, <code>KryptonRichTextBox</code>, a plain <code>TextBox</code> that has an adapter, the closed <code>KryptonComboBox</code> text, the focused combo edit, the live grid editor, and idle text cells in <code>DataGridView</code> and <code>KryptonDataGridView</code>. Idle cells are checked when they are visible. The cell being edited is left to the editor.</p>
+<h2 id="version-120-limits">Version 120 limits</h2>
+<ul>
+<li>Hunspell loading accepts inflected forms. It does not apply compounding, <code>REP</code> / <code>MAP</code> / <code>ICONV</code> / <code>BREAK</code>, or Hunspell suggestions.</li>
+<li>No automatic language detection. <code>CheckTextAsync</code> can already take language spans. Controls do not infer spans.</li>
+<li>Grammar works only against an endpoint the application sets.</li>
+<li>Language coverage for the Windows checker equals the installed proofing packs. On a development machine used for this work, an installed pack was checked and <code>en-US</code> / <code>en-GB</code> were not both present, so those two names are not claimed as installed here.</li>
+<li>Personal dictionaries are application files, not the Windows user dictionary.</li>
+</ul>
+<h2 id="validation">Validation</h2>
+<p>TestForm: <code>KryptonSpellCheckerDemo</code>, registered on the start screen as &quot;Spell checker (#4750)&quot;.</p>
+<p>NUnit: <code>SpellCheckerTests</code> in <code>Krypton.Toolkit.Utilities.Tests</code>. Windows tests call <code>Assert.Ignore</code> when the proofing language is not installed.</p>
+
+</article>
+          </div>
+
+          <div class="hidden-sm col-md-2" role="complementary">
+            <div class="sideaffix">
+              <nav class="bs-docs-sidebar hidden-print hidden-xs hidden-sm affix" id="affix">
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer>
+        <div class="grad-bottom"></div>
+        <div class="footer">
+          <div class="container">
+            <span class="pull-right">
+              <a href="#top">Back to top</a>
+            </span>
+      <span>Krypton Component Suite
+BSD 3-Clause License
+© Component Factory Pty Ltd, 2006 - 2016, All rights reserved.</span> <span>Modifications by Peter Wagner (aka PWagner1), Simon Coghlan (aka Smurf-IV), Giduac, Ahmed Abdelhameed, tobitege,  KamaniAR, Lesandro Gotardo (aka lesandrog), Jorge A. Avilés (aka mcpbcs) et al. 2017 - 2026. All rights reserved. <a href="https://github.com/Krypton-Suite">https://github.com/Krypton-Suite</a></span>
+      
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <script type="text/javascript" src="../../../styles/docfx.vendor.min.js"></script>
+    <script type="text/javascript" src="../../../styles/docfx.js"></script>
+    <script type="text/javascript" src="../../../styles/main.js"></script>
+  </body>
+</html>

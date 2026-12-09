@@ -1,6 +1,8 @@
 # KryptonExceptionDialog API Reference
 
-**V110+:** **`Krypton.Toolkit.Utilities.KryptonExceptionDialog`** — add `using Krypton.Toolkit.Utilities;`. Related strings may still be exposed via `KryptonManager.Strings` in `Krypton.Toolkit`.
+**V110:** **`Krypton.Toolkit.Utilities.KryptonExceptionDialog`** — add `using Krypton.Toolkit.Utilities;`. Related strings may still be exposed via `KryptonManager.Strings` in `Krypton.Toolkit`.
+
+**V110+:** **`Krypton.Dialogs.KryptonExceptionDialog`** — add `using Krypton.Dialogs;`. Related strings may still be exposed via `KryptonManager.Strings` in `Krypton.Toolkit`.
 
 ## Overview
 

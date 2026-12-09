@@ -1,5 +1,7 @@
 ﻿# Krypton About Box
 
+**V120+:** The `KryptonAboutBox` has moved to the `Krypton.Dialogs` binary. Please update all references in your project.
+
 ## Overview
 
 `KryptonAboutBox` is the comprehensive About dialog for applications built on the Standard Toolkit. It lives in the `Krypton.Toolkit.Utilities` assembly (`Krypton.Standard.Toolkit` NuGet package) and addresses [issue #2222](https://github.com/Krypton-Suite/Standard-Toolkit/issues/2222).

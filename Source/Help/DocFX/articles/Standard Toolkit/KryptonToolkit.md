@@ -17,6 +17,7 @@ the toolbox.
 * [KryptonDataGridView](Toolkit/Controls/KryptonDataGridView.md)  
 * [KryptonDateTimePicker](Toolkit/Controls/KryptonDateTimePicker.md)  
     * [KryptonDateTimePickerCalendarView](Toolkit/Controls/KryptonDateTimePickerCalendarView.md)
+* [KryptonDateTimePickerShowTime](Toolkit/Controls/KryptonDateTimePickerShowTime.md)
 * [KryptonDomainUpDown](Toolkit/Controls/KryptonDomainUpDown.md)  
 * [KryptonDropDown](Toolkit/Controls/KryptonDropButton.md)  
 * [KryptonGroup](Toolkit/Controls/KryptonGroup.md)  
